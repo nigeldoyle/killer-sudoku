@@ -1,6 +1,6 @@
 {
-  "name": "Killer Sudoku",
-  "short_name": "Killer Sudoku",
+  "name": "Puzzles",
+  "short_name": "Puzzles",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

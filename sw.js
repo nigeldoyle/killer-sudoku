@@ -1,6 +1,6 @@
-// Offline cache for Killer Sudoku. Bump VERSION when files change.
-const VERSION = 'ks-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+// Offline cache for Puzzles (Killer Sudoku + Balance). Bump VERSION when files change.
+const VERSION = 'puzzles-v2';
+const FILES = ['./', './index.html', './balance.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

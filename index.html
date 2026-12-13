@@ -6,9 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Killer Sudoku">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
 <meta name="theme-color" content="#f6f4ef">
 <title>Killer Sudoku</title>
+<script>
+// Reopen the last game played when the app starts
+try{if(localStorage.getItem('puzzles-last')==='balance'&&!sessionStorage.getItem('puzzles-nav')){sessionStorage.setItem('puzzles-nav','1');location.replace('balance.html')}
+else{sessionStorage.setItem('puzzles-nav','1');localStorage.setItem('puzzles-last','killer')}}catch(e){}
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -31,6 +36,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);gap:10px}
 header{width:100%;max-width:var(--bw);display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+#game{font-size:18px;font-weight:700;letter-spacing:-.01em;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right center;padding:6px 20px 6px 0;border-radius:0;-webkit-appearance:none;appearance:none}
 .meta{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 select,button{font:inherit;color:var(--ink);background:var(--btn);border:0;border-radius:10px}
 select{padding:7px 8px;font-size:14px}
@@ -96,7 +102,7 @@ button{cursor:pointer;touch-action:manipulation}
 <body>
 <div id="app">
   <header>
-    <h1>Killer Sudoku</h1>
+    <h1><select id="game" aria-label="Game"><option value="index.html" selected>Killer Sudoku</option><option value="balance.html">Balance</option></select></h1>
     <div class="meta">
       <span id="timer">0:00</span>
       <select id="level" aria-label="Difficulty">
@@ -581,5 +587,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
+<script>document.getElementById('game').onchange=e=>location.href=e.target.value;</script>
 </body>
 </html>
