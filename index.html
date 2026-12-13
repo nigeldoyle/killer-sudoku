@@ -11,9 +11,9 @@
 <title>Killer Sudoku</title>
 <script>
 // Reopen the last game played when the app starts
-try{if(localStorage.getItem('puzzles-last')==='balance'&&!sessionStorage.getItem('puzzles-nav')){sessionStorage.setItem('puzzles-nav','1');location.replace('balance.html')}
-else{sessionStorage.setItem('puzzles-nav','1');localStorage.setItem('puzzles-last','killer')}}catch(e){}
+try{const l=localStorage.getItem('puzzles-last');if(l&&/^[a-z]+\.html$/.test(l)&&l!=='index.html'&&!sessionStorage.getItem('puzzles-nav')){sessionStorage.setItem('puzzles-nav','1');location.replace(l)}}catch(e){}
 </script>
+<script src="games.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -102,7 +102,7 @@ button{cursor:pointer;touch-action:manipulation}
 <body>
 <div id="app">
   <header>
-    <h1><select id="game" aria-label="Game"><option value="index.html" selected>Killer Sudoku</option><option value="balance.html">Balance</option></select></h1>
+    <h1><select id="game" aria-label="Game"><option>Killer Sudoku</option></select></h1>
     <div class="meta">
       <span id="timer">0:00</span>
       <select id="level" aria-label="Difficulty">
@@ -582,11 +582,5 @@ if (saved && saved.S && saved.S.sol) {
 } else newGame('medium');
 })();
 </script>
-<script>
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
-</script>
-<script>document.getElementById('game').onchange=e=>location.href=e.target.value;</script>
 </body>
 </html>

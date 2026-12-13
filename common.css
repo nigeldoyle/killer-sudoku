@@ -1,0 +1,41 @@
+/* Shared look for the Puzzles games (matches Killer Sudoku) */
+:root{
+  --bg:#f6f4ef; --panel:#fff; --ink:#1d2433; --muted:#6b7385; --line:#c9cdd6; --thick:#1d2433;
+  --btn:#eceae4; --acc:#2453c7; --accbg:#dbe6ff; --bad:#d23c3c; --badbg:#fde3e3; --ok:#2f9e5b; --okbg:#dcf3e4;
+  --bw:min(94vw, 58vh, 560px);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14161b; --panel:#1d2027; --ink:#e7e9ee; --muted:#9097a6; --line:#3a3f4b; --thick:#c9cdd6;
+    --btn:#2a2e37; --acc:#6f97f0; --accbg:#253458; --bad:#ff7373; --badbg:#4a2326; --ok:#4cc27c; --okbg:#1f3b2b; }
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 10px)}
+header,.row,.help{width:100%;max-width:var(--bw)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+select,button{font:inherit;color:var(--ink);background:var(--btn);border:0;border-radius:10px;cursor:pointer;touch-action:manipulation}
+select{padding:7px 8px;font-size:14px;min-height:36px}
+.meta button{padding:7px 10px;font-size:14px;min-height:36px}
+#game{font-size:18px;font-weight:700;letter-spacing:-.01em;padding:6px 20px 6px 0;border-radius:0;-webkit-appearance:none;appearance:none;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right center}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px}
+.row button{flex:1;min-height:48px;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.row button.on{background:var(--acc);color:#fff}
+.row button:disabled{opacity:.45}
+.pad button{font-size:24px;font-weight:500}
+.msg{min-height:20px;color:var(--muted);font-size:14px;text-align:center}
+.help{font-size:14px;line-height:1.45;color:var(--ink)}
+.help summary{cursor:pointer;color:var(--muted);padding:6px 0}
+.help p{margin:6px 0}
+.board{width:var(--bw);height:var(--bw);position:relative;touch-action:none}
+dialog{border:0;border-radius:16px;background:var(--panel);color:var(--ink);padding:24px 28px;text-align:center;max-width:320px}
+dialog::backdrop{background:rgb(0 0 0 / .4)}
+dialog h2{margin:0 0 6px;font-size:26px}
+dialog button{padding:12px 20px;margin-top:6px;background:var(--acc);color:#fff;font-size:16px}
+@media (orientation:landscape) and (min-width:900px){ :root{--bw:min(80vh, 600px)} }

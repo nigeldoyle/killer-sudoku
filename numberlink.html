@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Numberlink</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<script src="solver.js"></script>
+<style>
+#svg{width:100%;height:100%;display:block;background:var(--panel);border-radius:12px;touch-action:none}
+.gl{stroke:var(--line);stroke-width:.25}
+.lbl{fill:#fff;paint-order:stroke;stroke:rgb(0 0 0 / .35);stroke-width:.6px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:-apple-system,system-ui,sans-serif;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Numberlink</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><svg id="svg"></svg></div>
+  <div class="msg" id="msg">Drag from a number to its partner.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="clear">Clear</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Join each pair of matching numbers with a path that runs between neighbouring cells, across or down, never diagonally.</p>
+    <p>Paths can't cross or branch, and every cell in the grid must be used.</p>
+    <p>Drag from a number to draw. Drag back to undo part of a line, start from the middle of a line to redraw it from there, or tap a line to cut it. Drawing over another line cuts it.</p>
+    <p>Easy is 5×5, Medium 7×7, Hard 8×8, Expert 9×9.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+const NL_LEVEL = { easy: 5, medium: 7, hard: 8, expert: 9 };
+const nlNb = (N, i) => { const r = (i / N) | 0, c = i % N, o = []; if (r) o.push(i - N); if (r < N - 1) o.push(i + N); if (c) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; };
+// Random path through every cell, by zigzag then many "backbite" moves.
+function nlHamilton(N) {
+  let p = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) p.push(r * N + (r % 2 ? N - 1 - c : c));
+  const pos = new Array(N * N);
+  for (let it = 0; it < N * N * N * 6; it++) {
+    if (Math.random() < .5) p.reverse();
+    const h = p[p.length - 1], nb = nlNb(N, h); const n = nb[rnd(nb.length)];
+    p.forEach((x, k) => pos[x] = k);
+    const j = pos[n]; if (j === p.length - 2) continue;
+    p = p.slice(0, j + 1).concat(p.slice(j + 1).reverse());
+  }
+  return p;
+}
+// Count solutions (up to limit) with every cell covered and no loops.
+function nlCount(N, ends, limit = 2, planted = null) {
+  const K = ends.length, E = [];
+  for (let i = 0; i < N * N; i++) for (const j of nlNb(N, i)) if (j > i) E.push([i, j]);
+  const X = (i, k) => i * K + k, Y = e => N * N * K + e, s = new CardSolver(N * N * K + E.length);
+  const endK = new Map(); ends.forEach(([a, b], k) => { endK.set(a, k); endK.set(b, k); });
+  for (let i = 0; i < N * N; i++) {
+    s.add([...Array(K)].map((_, k) => X(i, k) * 2), 1, 1);
+    if (endK.has(i)) s.add([X(i, endK.get(i)) * 2], 1, 1);
+    const inc = []; E.forEach(([a, b], e) => { if (a === i || b === i) inc.push(Y(e) * 2); });
+    const deg = endK.has(i) ? 1 : 2; s.add(inc, deg, deg);
+  }
+  E.forEach(([a, b], e) => { for (let k = 0; k < K; k++) { s.add([Y(e) * 2, X(a, k) * 2, X(b, k) * 2 + 1], 0, 2); s.add([Y(e) * 2, X(b, k) * 2, X(a, k) * 2 + 1], 0, 2); } });
+  // a 2x2 block can't have all four inner edges used... (a loop of 4) — cheap pruning
+  for (let r = 0; r < N - 1; r++) for (let c = 0; c < N - 1; c++) {
+    const i = r * N + c, es = [[i, i + 1], [i, i + N], [i + 1, i + N + 1], [i + N, i + N + 1]].map(([a, b]) => E.findIndex(([x, y]) => x === a && y === b));
+    s.add(es.map(e => Y(e) * 2), 0, 3);
+  }
+  const noLoops = A => { // every cell must be reachable from an endpoint along used edges
+    const adj = [...Array(N * N)].map(() => []); E.forEach(([a, b], e) => { if (A[Y(e)]) { adj[a].push(b); adj[b].push(a); } });
+    const seen = new Set(), st = [...endK.keys()]; st.forEach(x => seen.add(x));
+    while (st.length) { const x = st.pop(); for (const y of adj[x]) if (!seen.has(y)) { seen.add(y); st.push(y); } }
+    return seen.size === N * N;
+  };
+  const pe = new Set(); if (planted) for (const s of planted.segs) for (let t = 1; t < s.length; t++) pe.add(Math.min(s[t - 1], s[t]) + ',' + Math.max(s[t - 1], s[t]));
+  const differs = A => { for (let i = 0; i < N * N; i++) if (!A[X(i, planted[i])]) return true; return E.some(([a, b], e) => !!A[Y(e)] !== pe.has(a + ',' + b)); };
+  const r = s.solve(limit, planted ? A => noLoops(A) && differs(A) : noLoops, null, planted ? 30000 : 2e6);
+  if (!planted) return r.count;
+  if (!r.count) return null;
+  if (!r.sol) return 'gaveup';
+  const col = []; for (let i = 0; i < N * N; i++) for (let k = 0; k < K; k++) if (r.sol[X(i, k)]) col[i] = k;
+  return col;
+}
+function nlGenerate(level) {
+  const N = NL_LEVEL[level];
+  for (let att = 1; ; att++) {
+    const p = nlHamilton(N); let segs = [], i = 0;
+    const avg = { 5: 5, 7: 7, 8: 8, 9: 9 }[N] || N;
+    while (i < p.length) {
+      let L = 3 + rnd(Math.round(avg * 2 - 5));
+      if (p.length - i - L < 3) L = p.length - i;
+      segs.push(p.slice(i, i + L)); i += L;
+    }
+    // Where another answer exists, split a path at a cell it disagrees on, until only one answer is left.
+    let ok = false;
+    for (let it = 0; it < 30; it++) {
+      const planted = []; segs.forEach((s, k) => s.forEach(c => planted[c] = k)); planted.segs = segs;
+      const alt = nlCount(N, segs.map(s => [s[0], s[s.length - 1]]), 1, planted);
+      if (!alt) { ok = true; break; }
+      if (alt === 'gaveup') break;
+      let split = false;
+      for (const c of shuffle([...Array(N * N).keys()].filter(c => alt[c] !== planted[c]))) {
+        const k = planted[c], s = segs[k], j = s.indexOf(c);
+        const cuts = [j, j + 1].filter(t => t >= 3 && s.length - t >= 3);
+        if (!cuts.length) continue;
+        const t = cuts[rnd(cuts.length)];
+        segs.splice(k, 1, s.slice(0, t), s.slice(t)); split = true; break;
+      }
+      if (!split) break;
+    }
+    if (!ok || segs.length > 26) continue;
+    if (segs.some(s => nlNb(N, s[0]).includes(s[s.length - 1]))) continue;
+    return { N, ends: segs.map(s => [s[0], s[s.length - 1]]), sol: segs, attempts: att };
+  }
+}
+
+/*END*/
+const $ = id => document.getElementById(id);
+const DB = store('numberlink-v1');
+let S = null, hist = [];
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+const MSG = 'Drag from a number to its partner.';
+const PALETTE = ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42c8e8','#f032e6','#e6b400','#008080','#9a6324','#800000','#7fb800','#000075','#ff7f9e','#808000','#6a5acd','#2f4f4f','#d2691e','#b03060','#5f9ea0','#8b4513','#556b2f','#c71585','#1e90ff','#a0522d','#708090'];
+const color = k => PALETTE[k % PALETTE.length];
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = nlGenerate(level);
+    S = { N: p.N, level, ends: p.ends, sol: p.sol, paths: p.ends.map(() => []), secs: 0, done: false, hints: 0 };
+    hist = []; render(); save(); timer.start(); $('msg').textContent = MSG;
+  });
+}
+const endOf = i => S.ends.findIndex(([a, b]) => a === i || b === i);
+const complete = (k, P = S.paths) => { const p = P[k]; if (p.length < 2) return false; const [a, b] = S.ends[k]; return (p[0] === a && p[p.length - 1] === b) || (p[0] === b && p[p.length - 1] === a); };
+
+function render(P = S.paths) {
+  const N = S.N, cs = 100 / N, C = i => [(i % N + .5) * cs, (((i / N) | 0) + .5) * cs];
+  let h = '';
+  for (let k = 1; k < N; k++) h += `<line class="gl" x1="${k * cs}" y1="0" x2="${k * cs}" y2="100"/><line class="gl" x1="0" y1="${k * cs}" x2="100" y2="${k * cs}"/>`;
+  P.forEach((p, k) => { for (const i of p) { const [x, y] = C(i); h += `<rect x="${x - cs / 2}" y="${y - cs / 2}" width="${cs}" height="${cs}" fill="${color(k)}" opacity=".18"/>`; } });
+  P.forEach((p, k) => { if (p.length > 1) h += `<polyline points="${p.map(i => C(i).join(',')).join(' ')}" fill="none" stroke="${color(k)}" stroke-width="${cs * .34}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  S.ends.forEach(([a, b], k) => { for (const i of [a, b]) { const [x, y] = C(i); h += `<circle cx="${x}" cy="${y}" r="${cs * .36}" fill="${color(k)}"/><text class="lbl" x="${x}" y="${y}" style="font-size:${cs * .4}px">${k + 1}</text>`; } });
+  $('svg').setAttribute('viewBox', '0 0 100 100'); $('svg').innerHTML = h;
+  $('undo').disabled = !hist.length;
+  const done = S.ends.filter((_, k) => complete(k, P)).length, used = new Set(P.flat()).size;
+  if (P === S.paths) {
+    if (!S.done) $('msg').textContent = `${done} of ${S.ends.length} pairs joined · ${Math.round(used / (N * N) * 100)}% of cells filled`;
+    if (!S.done && done === S.ends.length && used === N * N) {
+      S.done = true; timer.stop(); save(); $('msg').textContent = 'Solved!';
+      showWin('Solved', winText(S), newGame);
+    } else if (!S.done && done === S.ends.length) $('msg').textContent = 'All pairs joined, but every cell must be used.';
+  }
+}
+
+// Drawing: the active path is edited live; other paths are cut where the active path runs over them,
+// and come back if you drag away again.
+let drag = null;
+const cellAt = e => { const b = $('svg').getBoundingClientRect(); const c = Math.floor((e.clientX - b.left) / b.width * S.N), r = Math.floor((e.clientY - b.top) / b.height * S.N); return r < 0 || c < 0 || r >= S.N || c >= S.N ? -1 : r * S.N + c; };
+function livePaths(drag) {
+  const P = drag.snap.map(p => p.slice()); P[drag.k] = drag.path;
+  const mine = new Set(drag.path);
+  P.forEach((p, m) => { if (m === drag.k) return; const j = p.findIndex(i => mine.has(i)); if (j >= 0) P[m] = p.slice(0, j); });
+  return P;
+}
+function step(n) {
+  const p = drag.path, h = p[p.length - 1], k = drag.k;
+  if (!nlNb(S.N, h).includes(n)) return false;
+  if (p.length > 1 && n === p[p.length - 2]) { p.pop(); return true; }
+  const j = p.indexOf(n); if (j >= 0) { p.length = j + 1; return true; }
+  if (p.length > 1 && endOf(h) === k) return false; // already reached the partner
+  const e = endOf(n); if (e >= 0 && e !== k) return false;
+  p.push(n); return true;
+}
+$('svg').addEventListener('pointerdown', ev => {
+  if (S.done) return; ev.preventDefault(); const i = cellAt(ev); if (i < 0) return;
+  let k = endOf(i), path;
+  if (k >= 0) path = [i];
+  else { k = S.paths.findIndex(p => p.includes(i)); if (k < 0) return; path = S.paths[k].slice(0, S.paths[k].indexOf(i) + 1); }
+  drag = { k, path, snap: S.paths.map(p => p.slice()), start: i, moved: false };
+  render(livePaths(drag));
+});
+addEventListener('pointermove', ev => {
+  if (!drag) return; const t = cellAt(ev); if (t < 0) return;
+  let guard = 0;
+  while (drag.path[drag.path.length - 1] !== t && guard++ < 40) {
+    const h = drag.path[drag.path.length - 1], N = S.N, dr = ((t / N) | 0) - ((h / N) | 0), dc = t % N - h % N;
+    const n = Math.abs(dc) >= Math.abs(dr) ? h + Math.sign(dc) : h + Math.sign(dr) * N;
+    if (!step(n)) break; drag.moved = true;
+  }
+  render(livePaths(drag));
+});
+const endDrag = () => {
+  if (!drag) return; const d = drag; drag = null;
+  let P = livePaths(d);
+  if (!d.moved && endOf(d.start) < 0) P[d.k] = d.path.length > 1 ? d.path.slice(0, -1) : []; // tap on a line cuts it there
+  if (!d.moved && endOf(d.start) >= 0) P = d.snap; // tap on a number does nothing
+  if (P[d.k].length === 1) P[d.k] = [];
+  if (JSON.stringify(P) !== JSON.stringify(S.paths)) { hist.push(S.paths); S.paths = P; save(); }
+  render();
+};
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+
+$('undo').onclick = () => { if (!hist.length || S.done) return; S.paths = hist.pop(); render(); save(); };
+$('clear').onclick = () => { if (S.done) return; hist.push(S.paths); S.paths = S.ends.map(() => []); render(); save(); };
+$('hint').onclick = () => {
+  if (S.done) return;
+  const same = (a, b) => a.length === b.length && (a.every((x, i) => x === b[i]) || a.every((x, i) => x === b[b.length - 1 - i]));
+  const todo = S.ends.map((_, k) => k).filter(k => !same(S.paths[k], S.sol[k]));
+  if (!todo.length) return;
+  const k = todo[rnd(todo.length)], cells = new Set(S.sol[k]);
+  hist.push(S.paths); S.hints++;
+  S.paths = S.paths.map((p, m) => { if (m === k) return S.sol[k].slice(); const j = p.findIndex(i => cells.has(i)); return j >= 0 ? (j > 1 ? p.slice(0, j) : []) : p; });
+  render(); save();
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>

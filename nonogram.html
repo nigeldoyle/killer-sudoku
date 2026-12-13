@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Nonograms</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+.board{height:auto}
+#grid{display:grid;width:100%;touch-action:none}
+.k{display:flex;justify-content:flex-end;align-items:center;gap:.35em;padding-right:.35em;font-size:var(--fs);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
+.k.col{flex-direction:column;justify-content:flex-end;align-items:center;padding:0 0 .3em;gap:.15em}
+.k.done{color:var(--muted);opacity:.45}
+.k.cur{background:var(--accbg);border-radius:4px}
+.n{background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
+.n.l5{border-left:2px solid var(--thick)}.n.t5{border-top:2px solid var(--thick)}
+.n.r0{border-right:2px solid var(--thick)}.n.b0{border-bottom:2px solid var(--thick)}
+.n.f{background:var(--ink)}
+.n.x::after{content:"×";color:var(--muted);font-size:var(--fs);line-height:1;font-family:system-ui,sans-serif}
+.n.hl{box-shadow:inset 0 0 0 2px var(--acc)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Nonograms</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div class="msg" id="msg">Tap or drag to fill. Switch to × to mark empty cells.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="mode">■ Fill</button><button id="hint">Hint</button><button id="clear">Clear</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>The numbers beside each row and above each column give the lengths of the runs of filled cells in that line, in order. There's at least one empty cell between runs.</p>
+    <p>For example, 3 1 means a run of three filled cells, then a gap, then one filled cell.</p>
+    <p>Every puzzle can be solved one line at a time without guessing. Clues fade once their line is right. Hint fills in a whole line.</p>
+    <p>Easy is 8×8, Medium 10×10, Hard 12×12, Expert 15×15.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+// Which cells can be filled / empty given a clue and partial line (-1 unknown, 0 empty, 1 filled).
+function ngLine(clue, line) {
+  const L = line.length, k = clue.length, canF = new Array(L).fill(false), canE = new Array(L).fill(false), cur = new Array(L);
+  let any = false;
+  const place = (bi, pos) => {
+    if (bi === k) {
+      for (let i = pos; i < L; i++) if (line[i] === 1) return;
+      for (let i = pos; i < L; i++) cur[i] = 0;
+      any = true; for (let i = 0; i < L; i++) cur[i] ? canF[i] = true : canE[i] = true; return;
+    }
+    const len = clue[bi]; let rest = 0; for (let j = bi + 1; j < k; j++) rest += clue[j] + 1;
+    for (let s = pos; s + len + rest <= L; s++) {
+      if (s > pos && line[s - 1] === 1) break;
+      let ok = true; for (let i = s; i < s + len; i++) if (line[i] === 0) { ok = false; break; }
+      if (ok && s + len < L && line[s + len] === 1) ok = false;
+      if (ok) { for (let i = pos; i < s; i++) cur[i] = 0; for (let i = s; i < s + len; i++) cur[i] = 1; let np = s + len; if (np < L) { cur[np] = 0; np++; } place(bi + 1, np); }
+    }
+  };
+  place(0, 0);
+  if (!any) return null;
+  return line.map((x, i) => canF[i] && canE[i] ? -1 : canF[i] ? 1 : 0);
+}
+const ngClues = (g, W, H) => {
+  const rows = [], cols = [];
+  const runs = a => { const o = []; let n = 0; for (const x of a) { if (x) n++; else if (n) { o.push(n); n = 0; } } if (n) o.push(n); return o; };
+  for (let r = 0; r < H; r++) rows.push(runs(g.slice(r * W, r * W + W)));
+  for (let c = 0; c < W; c++) cols.push(runs([...Array(H)].map((_, r) => g[r * W + c])));
+  return { rows, cols };
+};
+// Pure line-by-line logic; true if it solves the whole grid (so the answer is unique, no guessing).
+function ngLogic(W, H, rows, cols) {
+  const g = new Array(W * H).fill(-1);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let r = 0; r < H; r++) {
+      const line = g.slice(r * W, r * W + W), out = ngLine(rows[r], line); if (!out) return false;
+      out.forEach((x, c) => { if (x !== line[c]) { g[r * W + c] = x; changed = true; } });
+    }
+    for (let c = 0; c < W; c++) {
+      const line = [...Array(H)].map((_, r) => g[r * W + c]), out = ngLine(cols[c], line); if (!out) return false;
+      out.forEach((x, r) => { if (x !== line[r]) { g[r * W + c] = x; changed = true; } });
+    }
+  }
+  return g.every(x => x >= 0);
+}
+const NG_LEVEL = { easy: 8, medium: 10, hard: 12, expert: 15 };
+function ngGenerate(level) {
+  const N = NG_LEVEL[level];
+  for (let a = 1; ; a++) {
+    const d = 0.5 + Math.random() * 0.15;
+    let g = [...Array(N * N)].map(() => Math.random() < d ? 1 : 0);
+    // one smoothing pass so shapes look more like blobs than noise
+    g = g.map((x, i) => { const r = (i / N) | 0, c = i % N; let s = 0, n = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < N && cc >= 0 && cc < N) { s += g[rr * N + cc]; n++; } }
+      return Math.random() < 0.6 ? (s * 2 > n ? 1 : 0) : x; });
+    const { rows, cols } = ngClues(g, N, N);
+    if (ngLogic(N, N, rows, cols)) return { N, sol: g, rows, cols, attempts: a };
+  }
+}
+
+/*END*/
+const $ = id => document.getElementById(id);
+const DB = store('nonogram-v1');
+let S = null, hist = [], xMode = false;
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = ngGenerate(level);
+    S = { N: p.N, level, sol: p.sol, rows: p.rows, cols: p.cols, vals: new Array(p.N * p.N).fill(0), secs: 0, done: false, hints: 0 };
+    hist = []; build(); render(); save(); timer.start();
+    $('msg').textContent = 'Tap or drag to fill. Switch to × to mark empty cells.';
+  });
+}
+function build() {
+  const N = S.N, g = $('grid');
+  const mr = Math.max(1, ...S.rows.map(r => r.length)), mc = Math.max(1, ...S.cols.map(c => c.length));
+  const cw = Math.max(1.2, mr * 0.62 + 0.3), ch = Math.max(1.2, mc * 0.55 + 0.3);
+  const bw = $('grid').parentElement.clientWidth || 360;
+  const cs = bw / (N + cw);
+  g.style.gridTemplateColumns = `${cw}fr repeat(${N},1fr)`;
+  g.style.gridTemplateRows = `${ch * cs}px repeat(${N},${cs}px)`;
+  g.style.setProperty('--fs', Math.max(10, Math.min(18, cs * 0.5)) + 'px');
+  let h = '<div></div>';
+  S.cols.forEach((c, i) => { h += `<div class="k col" data-c="${i}">${(c.length ? c : [0]).map(x => `<span>${x}</span>`).join('')}</div>`; });
+  for (let r = 0; r < N; r++) {
+    h += `<div class="k" data-r="${r}">${(S.rows[r].length ? S.rows[r] : [0]).map(x => `<span>${x}</span>`).join('')}</div>`;
+    for (let c = 0; c < N; c++) {
+      let cls = 'n';
+      if (c % 5 === 0) cls += ' l5'; if (r % 5 === 0) cls += ' t5';
+      if (c === N - 1) cls += ' r0'; if (r === N - 1) cls += ' b0';
+      h += `<div class="${cls}" data-i="${r * N + c}"></div>`;
+    }
+  }
+  g.innerHTML = h;
+}
+const runs = a => { const o = []; let n = 0; for (const x of a) { if (x === 1) n++; else if (n) { o.push(n); n = 0; } } if (n) o.push(n); return o; };
+const rowOf = r => S.vals.slice(r * S.N, r * S.N + S.N), colOf = c => [...Array(S.N)].map((_, r) => S.vals[r * S.N + c]);
+function render() {
+  const N = S.N;
+  document.querySelectorAll('#grid .n').forEach(el => { const x = S.vals[+el.dataset.i]; el.classList.toggle('f', x === 1); el.classList.toggle('x', x === 2); });
+  let all = true;
+  for (let r = 0; r < N; r++) { const ok = runs(rowOf(r)).join() === S.rows[r].join(); if (!ok) all = false; document.querySelector(`.k[data-r="${r}"]`).classList.toggle('done', ok); }
+  for (let c = 0; c < N; c++) { const ok = runs(colOf(c)).join() === S.cols[c].join(); if (!ok) all = false; document.querySelector(`.k[data-c="${c}"]`).classList.toggle('done', ok); }
+  $('mode').classList.toggle('on', xMode); $('mode').textContent = xMode ? '× Mark' : '■ Fill';
+  $('undo').disabled = !hist.length;
+  if (!S.done && all) {
+    S.done = true; timer.stop(); save();
+    S.vals = S.vals.map(x => x === 2 ? 0 : x); render();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function commit(step) { if (step.length) { hist.push(step); save(); } render(); }
+
+// drag painting along one row or column
+let drag = null;
+const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); const c = el && el.closest('#grid .n'); return c ? +c.dataset.i : -1; };
+function paint(i) {
+  if (i < 0 || drag.seen.has(i)) return;
+  const N = S.N, r = (i / N) | 0, c = i % N, sr = (drag.start / N) | 0, sc = drag.start % N;
+  if (!drag.axis && i !== drag.start) drag.axis = r === sr ? 'r' : c === sc ? 'c' : null;
+  if (i !== drag.start && !((drag.axis === 'r' && r === sr) || (drag.axis === 'c' && c === sc))) return;
+  // fill in any cells skipped between start and here
+  const cells = drag.axis === 'r' ? [...Array(Math.abs(c - sc) + 1)].map((_, k) => sr * N + Math.min(c, sc) + k)
+              : drag.axis === 'c' ? [...Array(Math.abs(r - sr) + 1)].map((_, k) => (Math.min(r, sr) + k) * N + sc) : [i];
+  for (const j of cells) {
+    if (drag.seen.has(j)) continue; drag.seen.add(j);
+    const x = S.vals[j], ok = drag.target === 0 ? x === drag.from : x === 0;
+    if (ok) { drag.step.push([j, x]); S.vals[j] = drag.target; }
+  }
+  render();
+  document.querySelectorAll('.k.cur').forEach(e => e.classList.remove('cur'));
+  document.querySelector(`.k[data-r="${r}"]`)?.classList.add('cur'); document.querySelector(`.k[data-c="${c}"]`)?.classList.add('cur');
+}
+$('grid').addEventListener('pointerdown', e => {
+  if (S.done) return; const i = cellAt(e.clientX, e.clientY); if (i < 0) return; e.preventDefault();
+  const want = xMode ? 2 : 1, x = S.vals[i];
+  drag = { start: i, from: x, target: x === want ? 0 : want, axis: null, seen: new Set(), step: [] };
+  if (drag.target !== 0 && x !== 0) drag.target = 0, drag.from = x; // tapping a × in fill mode clears it
+  paint(i);
+});
+addEventListener('pointermove', e => { if (drag) paint(cellAt(e.clientX, e.clientY)); });
+const endDrag = () => { if (!drag) return; const st = drag.step; drag = null; document.querySelectorAll('.k.cur').forEach(e => e.classList.remove('cur')); commit(st); };
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+
+$('mode').onclick = () => { xMode = !xMode; render(); };
+$('undo').onclick = () => { if (!hist.length || S.done) return; for (const [i, v] of hist.pop().reverse()) S.vals[i] = v; render(); save(); };
+$('clear').onclick = () => { if (S.done) return; commit(S.vals.map((x, i) => [i, x]).filter(([i, x]) => x).map(([i, x]) => (S.vals[i] = 0, [i, x]))); };
+$('hint').onclick = () => {
+  if (S.done) return; const N = S.N, lines = [];
+  for (let r = 0; r < N; r++) lines.push([...Array(N)].map((_, c) => r * N + c));
+  for (let c = 0; c < N; c++) lines.push([...Array(N)].map((_, r) => r * N + c));
+  const want = i => S.sol[i] ? 1 : 2;
+  const wrong = lines.filter(L => L.some(i => (S.vals[i] === 1) !== (S.sol[i] === 1) && S.vals[i] !== 0 || (S.vals[i] === 2 && S.sol[i])));
+  const open = lines.filter(L => L.some(i => S.vals[i] !== want(i)));
+  const pool = wrong.length ? wrong : open; if (!pool.length) return;
+  const L = pool[rnd(pool.length)]; S.hints++;
+  commit(L.filter(i => S.vals[i] !== want(i)).map(i => { const o = [i, S.vals[i]]; S.vals[i] = want(i); return o; }));
+  $('msg').textContent = wrong.length ? 'Fixed a line that had a mistake.' : 'One line filled in.';
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+addEventListener('resize', () => { if (S) { build(); render(); } });
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Queens</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<script src="solver.js"></script>
+<style>
+:root{--mix:100%;--qi:#1d2433}
+@media (prefers-color-scheme: dark){:root{--mix:58%;--qi:#f2f2f2}}
+#grid{display:grid;width:100%;height:100%;border:3px solid var(--thick);border-radius:6px;overflow:hidden}
+.q{display:grid;place-items:center;cursor:pointer;border-right:1px solid rgb(0 0 0 / .18);border-bottom:1px solid rgb(0 0 0 / .18);
+  background:color-mix(in srgb,var(--rc) var(--mix),var(--bg));position:relative}
+.q.br{border-right:3px solid var(--thick)}.q.bb{border-bottom:3px solid var(--thick)}
+.q.er{border-right:0}.q.eb{border-bottom:0}
+.q .x{font-size:calc(var(--bw)/var(--n)/2.6);color:var(--qi);opacity:.55;line-height:1;font-family:system-ui,sans-serif}
+.q .x.auto{opacity:.22}
+.q svg{width:62%;height:62%;fill:var(--qi)}
+.q.bad svg{fill:var(--bad)}
+.q.bad::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 5px,color-mix(in srgb,var(--bad) 30%,transparent) 5px 8px);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Queens</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div class="msg" id="msg">Tap once for ×, twice for a queen. Drag to mark × on several cells.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="auto">Auto ×</button><button id="clear">Clear</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Place one queen in every row, every column and every coloured region.</p>
+    <p>Two queens can't touch each other, not even diagonally.</p>
+    <p>Use × to mark cells where a queen can't go. Auto × shows the cells your queens already rule out.</p>
+    <p>Easy is 7×7, Medium 8×8, Hard 9×9, Expert 10×10.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+function qPerm(N){const p=[];const go=i=>{if(i===N)return true;for(const c of shuffle([...Array(N).keys()])){if(p.includes(c))continue;if(i&&Math.abs(p[i-1]-c)<2)continue;p.push(c);if(go(i+1))return true;p.pop()}return false};go(0);return p}
+function qRegions(N,p){const reg=new Array(N*N).fill(-1);const fr=[];for(let r=0;r<N;r++){reg[r*N+p[r]]=r}
+ let left=N*N-N;const nb=i=>{const r=i/N|0,c=i%N,o=[];if(r)o.push(i-N);if(r<N-1)o.push(i+N);if(c)o.push(i-1);if(c<N-1)o.push(i+1);return o};
+ const w=[...Array(N)].map(()=>0.3+Math.random()*2);
+ while(left){ // pick a region weighted, grow into a random free neighbour
+  const tot=w.reduce((a,b)=>a+b);let x=Math.random()*tot,k=0;while(x>w[k]){x-=w[k];k++}
+  const cand=[];for(let i=0;i<N*N;i++)if(reg[i]===k)for(const j of nb(i))if(reg[j]<0)cand.push(j);
+  if(!cand.length){w[k]=0.0001;continue}
+  reg[cand[rnd(cand.length)]]=k;left--}
+ return reg}
+function qSolver(N,reg){const s=new CardSolver(N*N);
+ for(let r=0;r<N;r++){s.add([...Array(N)].map((_,c)=>(r*N+c)*2),1,1);s.add([...Array(N)].map((_,c)=>(c*N+r)*2),1,1)}
+ for(let k=0;k<N;k++){const l=[];for(let i=0;i<N*N;i++)if(reg[i]===k)l.push(i*2);s.add(l,1,1)}
+ for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++){const i=r*N+c;s.add([i*2,(i+1)*2,(i+N)*2,(i+N+1)*2],0,1)}
+ return s}
+function qNb(N,i){const r=i/N|0,c=i%N,o=[];if(r)o.push(i-N);if(r<N-1)o.push(i+N);if(c)o.push(i-1);if(c<N-1)o.push(i+1);return o}
+function qConnected(N,reg,k){const cells=[];for(let i=0;i<N*N;i++)if(reg[i]===k)cells.push(i);if(!cells.length)return false;
+ const seen=new Set([cells[0]]),st=[cells[0]];while(st.length){const i=st.pop();for(const j of qNb(N,i))if(reg[j]===k&&!seen.has(j)){seen.add(j);st.push(j)}}return seen.size===cells.length}
+function qGenerate2(N){
+ for(let a=1;;a++){
+  const p=qPerm(N),reg=qRegions(N,p),planted=new Set(p.map((c,r)=>r*N+c));
+  let ok=false;
+  for(let it=0;it<60;it++){
+   const r=qSolver(N,reg).solve(1,A=>{for(let i=0;i<N*N;i++)if((A[i]===1)!==planted.has(i))return true;return false});
+   if(r.count===0){ok=true;break}
+   const alt=[];for(let i=0;i<N*N;i++)if(r.sol[i]===1&&!planted.has(i))alt.push(i);
+   let moved=false;
+   for(const x of shuffle(alt)){for(const y of shuffle(qNb(N,x))){if(reg[y]===reg[x])continue;const old=reg[x];reg[x]=reg[y];if(qConnected(N,reg,old)){moved=true;break}reg[x]=old}if(moved)break}
+   if(!moved)break;
+  }
+  if(ok)return {N,reg,sol:p,attempts:a}
+ }}
+
+const Q_LEVEL = { easy: 7, medium: 8, hard: 9, expert: 10 };
+/*END*/
+const COLORS = ['#f4b183','#9fc5f0','#b5dc9a','#f2dc7d','#d2b3ef','#f3a6b8','#93d8ce','#d9d4cb','#f7c98f','#b3bdf0'];
+const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/><rect x="5" y="19" width="14" height="2.4" rx="1"/></svg>';
+const $ = id => document.getElementById(id);
+const DB = store('queens-v1');
+let S = null, hist = [];
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, N = Q_LEVEL[level], g = qGenerate2(N);
+    S = { N, level, reg: g.reg, sol: g.sol, vals: new Array(N * N).fill(0), secs: 0, done: false, hints: 0, auto: S ? S.auto : false };
+    hist = []; build(); render(); save(); timer.start();
+    $('msg').textContent = 'Tap once for ×, twice for a queen. Drag to mark × on several cells.';
+  });
+}
+function build() {
+  const N = S.N, g = $('grid');
+  document.documentElement.style.setProperty('--n', N);
+  g.style.gridTemplateColumns = `repeat(${N},1fr)`; g.style.gridTemplateRows = `repeat(${N},1fr)`;
+  const colors = S.colors || (S.colors = shuffle(COLORS.slice()));
+  g.innerHTML = S.reg.map((k, i) => {
+    const r = (i / N) | 0, c = i % N; let cls = 'q';
+    if (c === N - 1) cls += ' er'; else if (S.reg[i + 1] !== k) cls += ' br';
+    if (r === N - 1) cls += ' eb'; else if (S.reg[i + N] !== k) cls += ' bb';
+    return `<div class="${cls}" data-i="${i}" style="--rc:${colors[k]}"></div>`;
+  }).join('');
+}
+function analyse() {
+  const N = S.N, qs = [], bad = new Set(), ruled = new Set();
+  S.vals.forEach((x, i) => { if (x === 2) qs.push(i); });
+  for (const a of qs) for (const b of qs) if (a < b) {
+    const ra = (a / N) | 0, ca = a % N, rb = (b / N) | 0, cb = b % N;
+    if (ra === rb || ca === cb || S.reg[a] === S.reg[b] || (Math.abs(ra - rb) <= 1 && Math.abs(ca - cb) <= 1)) { bad.add(a); bad.add(b); }
+  }
+  for (const a of qs) { const ra = (a / N) | 0, ca = a % N;
+    for (let i = 0; i < N * N; i++) { const r = (i / N) | 0, c = i % N;
+      if (i !== a && (r === ra || c === ca || S.reg[i] === S.reg[a] || (Math.abs(r - ra) <= 1 && Math.abs(c - ca) <= 1))) ruled.add(i); } }
+  return { qs, bad, ruled };
+}
+function render() {
+  const { qs, bad, ruled } = analyse();
+  document.querySelectorAll('#grid .q').forEach(el => {
+    const i = +el.dataset.i, x = S.vals[i];
+    el.classList.toggle('bad', bad.has(i));
+    el.innerHTML = x === 2 ? CROWN : x === 1 ? '<span class="x">×</span>' : (S.auto && ruled.has(i) ? '<span class="x auto">×</span>' : '');
+  });
+  $('auto').classList.toggle('on', !!S.auto);
+  $('undo').disabled = !hist.length;
+  if (!S.done && qs.length === S.N && !bad.size) {
+    S.done = true; timer.stop(); save();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function setMany(changes) { // [[i, val]]
+  const step = changes.filter(([i, v]) => S.vals[i] !== v).map(([i, v]) => { const o = [i, S.vals[i]]; S.vals[i] = v; return o; });
+  if (step.length) { hist.push(step); render(); save(); }
+}
+
+// tap cycles; drag marks ×
+let drag = null;
+const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); const c = el && el.closest('#grid .q'); return c ? +c.dataset.i : -1; };
+$('grid').addEventListener('pointerdown', e => {
+  if (S.done) return; const i = cellAt(e.clientX, e.clientY); if (i < 0) return;
+  drag = { start: i, moved: false, cells: new Set([i]) }; e.preventDefault();
+});
+addEventListener('pointermove', e => {
+  if (!drag) return; const i = cellAt(e.clientX, e.clientY);
+  if (i >= 0 && !drag.cells.has(i)) { drag.cells.add(i); drag.moved = true;
+    const ch = [...drag.cells].filter(j => S.vals[j] === 0).map(j => [j, 1]);
+    for (const [j, v] of ch) { S.vals[j] = v; drag.applied = (drag.applied || []).concat([[j, 0]]); }
+    render(); }
+});
+addEventListener('pointerup', () => {
+  if (!drag) return; const d = drag; drag = null;
+  if (d.moved) { if (d.applied && d.applied.length) { hist.push(d.applied); save(); render(); } return; }
+  const i = d.start; setMany([[i, (S.vals[i] + 1) % 3]]);
+});
+addEventListener('pointercancel', () => { if (drag && drag.applied) { hist.push(drag.applied); save(); } drag = null; render(); });
+
+$('undo').onclick = () => { if (!hist.length || S.done) return; for (const [i, v] of hist.pop().reverse()) S.vals[i] = v; render(); save(); };
+$('clear').onclick = () => { if (!S.done) setMany(S.vals.map((x, i) => [i, 0])); };
+$('auto').onclick = () => { S.auto = !S.auto; render(); save(); };
+$('hint').onclick = () => {
+  if (S.done) return; const N = S.N, solSet = new Set(S.sol.map((c, r) => r * N + c));
+  const wrongQ = S.vals.map((x, i) => i).filter(i => S.vals[i] === 2 && !solSet.has(i));
+  const wrongX = S.vals.map((x, i) => i).filter(i => S.vals[i] === 1 && solSet.has(i));
+  S.hints++;
+  if (wrongQ.length || wrongX.length) {
+    setMany([...wrongQ.map(i => [i, 0]), ...wrongX.map(i => [i, 0])]);
+    $('msg').textContent = 'Removed marks that were wrong.'; return;
+  }
+  const todo = [...solSet].filter(i => S.vals[i] !== 2);
+  if (!todo.length) return;
+  setMany([[todo[rnd(todo.length)], 2]]);
+  $('msg').textContent = 'One queen placed.';
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Light Up</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<script src="solver.js"></script>
+<style>
+:root{--lit:#ffe9a3;--blk:#1d2433}
+@media (prefers-color-scheme: dark){:root{--lit:#5a4a1c;--blk:#000}}
+#grid{display:grid;width:100%;height:100%;border:2px solid var(--thick);gap:1px;background:var(--line)}
+.a{background:var(--panel);display:grid;place-items:center;cursor:pointer;transition:background .12s}
+.a.lit{background:var(--lit)}
+.a.k{background:var(--blk);color:#fff;font-weight:700;font-size:calc(var(--bw)/var(--n)/1.9);cursor:default}
+.a.k.ok{color:#7d8597}.a.k.over{color:#ff6b6b}
+.a svg{width:70%;height:70%}
+.a.bad svg .g{fill:var(--bad)}
+.a .dot{width:18%;aspect-ratio:1;border-radius:50%;background:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Light Up</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div class="msg" id="msg">Tap a white cell for a bulb, again for a dot, again to clear.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="dots">Dot mode</button><button id="clear">Clear</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Place bulbs in white cells so that every white cell is lit. A bulb lights its whole row and column until a black cell blocks it.</p>
+    <p>No bulb may shine on another bulb.</p>
+    <p>A number on a black cell says exactly how many bulbs touch it on its four sides. Black cells without a number can have any count.</p>
+    <p>Use dots to mark cells that can't hold a bulb. Dot mode makes a single tap place a dot.</p>
+    <p>Easy is 7×7, Medium 10×10, Hard 12×12, Expert 14×14.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+const AK_LEVEL = { easy: { N: 7, keep: 0.5 }, medium: { N: 10, keep: 0.25 }, hard: { N: 12, keep: 0.08 }, expert: { N: 14, keep: 0 } };
+// Segments: runs of white cells along rows and columns; a bulb lights its whole row and column segment.
+function akSegments(N, black) {
+  const hs = new Array(N * N).fill(-1), vs = new Array(N * N).fill(-1), segs = [];
+  for (let r = 0; r < N; r++) { let cur = null; for (let c = 0; c < N; c++) { const i = r * N + c; if (black[i]) { cur = null; continue; } if (!cur) { cur = []; segs.push(cur); } cur.push(i); hs[i] = segs.length - 1; } }
+  for (let c = 0; c < N; c++) { let cur = null; for (let r = 0; r < N; r++) { const i = r * N + c; if (black[i]) { cur = null; continue; } if (!cur) { cur = []; segs.push(cur); } cur.push(i); vs[i] = segs.length - 1; } }
+  return { hs, vs, segs };
+}
+const akNb = (N, i) => { const r = (i / N) | 0, c = i % N, o = []; if (r) o.push(i - N); if (r < N - 1) o.push(i + N); if (c) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; };
+function akCount(N, black, nums, limit = 2) {
+  const { hs, vs, segs } = akSegments(N, black), s = new CardSolver(N * N);
+  for (const seg of segs) s.add(seg.map(i => i * 2), 0, 1);
+  for (let i = 0; i < N * N; i++) if (!black[i]) s.add([...new Set([...segs[hs[i]], ...segs[vs[i]]])].map(j => j * 2), 1, 99);
+  for (let i = 0; i < N * N; i++) if (black[i] && nums[i] >= 0) s.add(akNb(N, i).filter(j => !black[j]).map(j => j * 2), nums[i], nums[i]);
+  for (let i = 0; i < N * N; i++) if (black[i]) s.add([i * 2], 0, 0);
+  return s.solve(limit).count;
+}
+function akGenerate(level) {
+  const { N, keep } = AK_LEVEL[level];
+  for (let a = 1; ; a++) {
+    const black = new Array(N * N).fill(0), d = 0.16 + Math.random() * 0.06;
+    for (let i = 0; i < (N * N) / 2; i++) if (Math.random() < d) { black[i] = 1; black[N * N - 1 - i] = 1; }
+    // random bulbs until every white cell is lit
+    const { hs, vs, segs } = akSegments(N, black), lit = new Array(N * N).fill(0), bulb = new Array(N * N).fill(0);
+    for (const i of shuffle([...Array(N * N).keys()])) if (!black[i] && !lit[i]) { bulb[i] = 1; for (const j of segs[hs[i]]) lit[j] = 1; for (const j of segs[vs[i]]) lit[j] = 1; }
+    const nums = black.map((b, i) => b ? akNb(N, i).filter(j => bulb[j]).length : -1);
+    if (akCount(N, black, nums) !== 1) continue;
+    const removed = [];
+    for (const i of shuffle([...Array(N * N).keys()].filter(i => black[i]))) {
+      const v = nums[i]; nums[i] = -1;
+      if (akCount(N, black, nums) === 1) removed.push([i, v]); else nums[i] = v;
+    }
+    for (const [i, v] of removed.slice(0, Math.round(removed.length * keep))) nums[i] = v;
+    return { N, black, nums, sol: bulb, attempts: a };
+  }
+}
+
+/*END*/
+const BULB = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="g" cx="12" cy="10" r="7" fill="#f2b705"/><rect x="9" y="17" width="6" height="4" rx="1" fill="#7d8597"/></svg>';
+const $ = id => document.getElementById(id);
+const DB = store('akari-v1');
+let S = null, hist = [], dotMode = false, seg = null;
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = akGenerate(level);
+    S = { N: p.N, level, black: p.black, nums: p.nums, sol: p.sol, vals: new Array(p.N * p.N).fill(0), secs: 0, done: false, hints: 0 };
+    hist = []; build(); render(); save(); timer.start();
+    $('msg').textContent = 'Tap a white cell for a bulb, again for a dot, again to clear.';
+  });
+}
+function build() {
+  const N = S.N, g = $('grid');
+  document.documentElement.style.setProperty('--n', N);
+  g.style.gridTemplateColumns = `repeat(${N},1fr)`; g.style.gridTemplateRows = `repeat(${N},1fr)`;
+  seg = akSegments(N, S.black);
+  g.innerHTML = S.black.map((b, i) => `<div class="a${b ? ' k' : ''}" data-i="${i}">${b && S.nums[i] >= 0 ? S.nums[i] : ''}</div>`).join('');
+}
+function render() {
+  const N = S.N, v = S.vals, lit = new Array(N * N).fill(0), bad = new Set();
+  const { hs, vs, segs } = seg;
+  for (let i = 0; i < N * N; i++) if (v[i] === 1) {
+    for (const j of segs[hs[i]]) { lit[j]++; } for (const j of segs[vs[i]]) { if (j !== i) lit[j]++; }
+    for (const j of [...segs[hs[i]], ...segs[vs[i]]]) if (j !== i && v[j] === 1) bad.add(i);
+  }
+  let numsOk = true;
+  document.querySelectorAll('#grid .a').forEach(el => {
+    const i = +el.dataset.i;
+    if (S.black[i]) {
+      if (S.nums[i] >= 0) { const n = akNb(N, i).filter(j => v[j] === 1).length; el.classList.toggle('ok', n === S.nums[i]); el.classList.toggle('over', n > S.nums[i]); if (n !== S.nums[i]) numsOk = false; }
+      return;
+    }
+    el.classList.toggle('lit', lit[i] > 0);
+    el.classList.toggle('bad', bad.has(i));
+    el.innerHTML = v[i] === 1 ? BULB : v[i] === 2 ? '<span class="dot"></span>' : '';
+  });
+  $('dots').classList.toggle('on', dotMode);
+  $('undo').disabled = !hist.length;
+  const allLit = S.black.every((b, i) => b || lit[i] > 0);
+  if (!S.done && allLit && !bad.size && numsOk) {
+    S.done = true; timer.stop(); save();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function setMany(ch) {
+  const step = ch.filter(([i, x]) => S.vals[i] !== x).map(([i, x]) => { const o = [i, S.vals[i]]; S.vals[i] = x; return o; });
+  if (step.length) { hist.push(step); save(); } render();
+}
+$('grid').addEventListener('click', e => {
+  const el = e.target.closest('.a'); if (!el || S.done) return; const i = +el.dataset.i; if (S.black[i]) return;
+  const x = S.vals[i];
+  setMany([[i, dotMode ? (x === 2 ? 0 : 2) : (x + 1) % 3]]);
+});
+$('dots').onclick = () => { dotMode = !dotMode; render(); };
+$('undo').onclick = () => { if (!hist.length || S.done) return; for (const [i, x] of hist.pop().reverse()) S.vals[i] = x; render(); save(); };
+$('clear').onclick = () => { if (!S.done) setMany(S.vals.map((x, i) => [i, 0])); };
+$('hint').onclick = () => {
+  if (S.done) return;
+  const ids = S.vals.map((x, i) => i);
+  const wrong = ids.filter(i => (S.vals[i] === 1 && !S.sol[i]) || (S.vals[i] === 2 && S.sol[i]));
+  S.hints++;
+  if (wrong.length) { setMany(wrong.map(i => [i, 0])); $('msg').textContent = 'Removed marks that were wrong.'; return; }
+  const todo = ids.filter(i => S.sol[i] && S.vals[i] !== 1);
+  if (!todo.length) return;
+  setMany([[todo[rnd(todo.length)], 1]]); $('msg').textContent = 'One bulb placed.';
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>

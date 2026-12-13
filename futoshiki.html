@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Futoshiki</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+#grid{display:grid;width:100%;height:100%}
+.c{background:var(--panel);border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:calc(var(--bw)/var(--n)/2);font-weight:500;color:var(--acc);cursor:pointer;position:relative}
+.c.g{color:var(--ink);font-weight:700;background:var(--btn)}
+.c.sel{border-color:var(--acc);background:var(--accbg)}
+.c.peer{background:color-mix(in srgb,var(--accbg) 45%,var(--panel))}
+.c.same{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
+.c.bad{color:var(--bad);background:var(--badbg)}
+.c .nt{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);font-size:calc(var(--bw)/var(--n)/6.2);color:var(--muted);font-weight:500;line-height:1}
+.c .nt span{display:grid;place-items:center}
+.s{display:grid;place-items:center;font-size:calc(var(--bw)/var(--n)/2.6);font-weight:700;color:var(--ink);line-height:1}
+.s.bad{color:var(--bad)}
+.s.v{transform:rotate(90deg)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Futoshiki</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div class="msg" id="msg">Tap a cell, then a number.</div>
+  <div class="row pad" id="pad"></div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="erase">Erase</button><button id="notes">Notes</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Fill the grid so every row and column contains each number once.</p>
+    <p>The signs between cells must hold: the open end faces the bigger number, so 2 &lt; 5.</p>
+    <p>Use Notes to pencil in possibilities. Clashes turn red.</p>
+    <p>Easy is 5×5, Medium 6×6, Hard 7×7.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+// Count solutions (up to limit). givens: array of 0/value, rels: [{a,b}] meaning val[a] < val[b]
+function fsSolve(N, givens, rels, limit = 2) {
+  const v = givens.slice(), cnt = { n: 0, sol: null };
+  const lt = [...Array(N * N)].map(() => []), gt = [...Array(N * N)].map(() => []);
+  for (const r of rels) { lt[r.a].push(r.b); gt[r.b].push(r.a); } // a<b
+  const full = (1 << (N + 1)) - 2;
+  const cand = i => {
+    const r = (i / N) | 0, c = i % N; let m = full;
+    for (let k = 0; k < N; k++) { const x = v[r * N + k], y = v[k * N + c]; if (x) m &= ~(1 << x); if (y) m &= ~(1 << y); }
+    for (const j of lt[i]) { if (v[j]) m &= (1 << v[j]) - 1; else m &= ~(1 << N); } // i < j
+    for (const j of gt[i]) { if (v[j]) m &= ~((1 << (v[j] + 1)) - 1); else m &= ~2; } // i > j
+    return m;
+  };
+  for (let i = 0; i < N * N; i++) if (v[i] && !(cand(i) & (1 << v[i]) || (() => { const t = v[i]; v[i] = 0; const ok = cand(i) & (1 << t); v[i] = t; return ok; })())) return cnt;
+  let nodes = 0;
+  const go = () => {
+    if (++nodes > 3e5) { cnt.n = limit; return; }
+    let best = -1, bm = 0, bc = 99;
+    for (let i = 0; i < N * N; i++) if (!v[i]) {
+      const m = cand(i); let c = 0; for (let x = m; x; x &= x - 1) c++;
+      if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; }
+    }
+    if (best < 0) { cnt.n++; if (!cnt.sol) cnt.sol = v.slice(); return; }
+    if (!bc) return;
+    for (let x = 1; x <= N; x++) if (bm & (1 << x)) { v[best] = x; go(); v[best] = 0; if (cnt.n >= limit) return; }
+  };
+  go(); return cnt;
+}
+function fsLatin(N) {
+  const g = new Array(N * N).fill(0);
+  const go = i => {
+    if (i === N * N) return true;
+    const r = (i / N) | 0, c = i % N;
+    for (const x of shuffle([...Array(N)].map((_, k) => k + 1))) {
+      let ok = true; for (let k = 0; k < c; k++) if (g[r * N + k] === x) ok = false;
+      for (let k = 0; k < r; k++) if (g[k * N + c] === x) ok = false;
+      if (ok) { g[i] = x; if (go(i + 1)) return true; g[i] = 0; }
+    }
+    return false;
+  };
+  go(0); return g;
+}
+const FS_LEVEL = { easy: { N: 5, extra: 4 }, medium: { N: 6, extra: 2 }, hard: { N: 7, extra: 0 } };
+function fsGenerate(level) {
+  const { N, extra } = FS_LEVEL[level];
+  const sol = fsLatin(N);
+  const pairs = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const i = r * N + c;
+    if (c < N - 1) pairs.push([i, i + 1]);
+    if (r < N - 1) pairs.push([i, i + N]);
+  }
+  let clues = [];
+  for (let i = 0; i < N * N; i++) clues.push({ t: 'g', i });
+  for (const [a, b] of shuffle(pairs).slice(0, Math.round(pairs.length * 0.45))) clues.push(sol[a] < sol[b] ? { t: 'r', a, b } : { t: 'r', a: b, b: a });
+  const build = cs => { const g = new Array(N * N).fill(0), r = []; for (const c of cs) { if (c.t === 'g') g[c.i] = sol[c.i]; else r.push({ a: c.a, b: c.b }); } return [g, r]; };
+  const order = clues.map(c => [c, (c.t === 'g' ? 0 : 1) + Math.random() * 1.4]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+  const removed = [];
+  for (const c of order) {
+    const trial = clues.filter(x => x !== c);
+    if (fsSolve(N, ...build(trial)).n === 1) { clues = trial; removed.push(c); }
+  }
+  clues = clues.concat(shuffle(removed).slice(0, extra));
+  const [givens, rels] = build(clues);
+  return { N, sol, givens, rels };
+}
+/*END*/
+
+const $ = id => document.getElementById(id);
+const DB = store('futoshiki-v1');
+let S = null, hist = [], sel = -1, notesMode = false;
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = fsGenerate(level);
+    S = { ...p, level, vals: p.givens.slice(), notes: new Array(p.N * p.N).fill(0), secs: 0, done: false, hints: 0 };
+    hist = []; sel = -1; build(); render(); save(); timer.start();
+    $('msg').textContent = 'Tap a cell, then a number.';
+  });
+}
+
+function build() {
+  const N = S.N, g = $('grid');
+  document.documentElement.style.setProperty('--n', N);
+  const tr = Array(N).fill('1fr').join(' .42fr ');
+  g.style.gridTemplateColumns = tr; g.style.gridTemplateRows = tr;
+  const relAt = {};
+  for (const r of S.rels) relAt[Math.min(r.a, r.b) + ',' + Math.max(r.a, r.b)] = r;
+  let h = '';
+  for (let R = 0; R < 2 * N - 1; R++) for (let C = 0; C < 2 * N - 1; C++) {
+    if (R % 2 === 0 && C % 2 === 0) { h += `<div class="c" data-i="${(R / 2) * N + C / 2}"></div>`; continue; }
+    let txt = '', cls = 's', key = '';
+    if (R % 2 === 0) { const a = (R / 2) * N + (C - 1) / 2, b = a + 1, r = relAt[a + ',' + b]; if (r) { key = a + ',' + b; txt = r.a === a ? '<' : '>'; } }
+    else if (C % 2 === 0) { const a = ((R - 1) / 2) * N + C / 2, b = a + N, r = relAt[a + ',' + b]; if (r) { key = a + ',' + b; txt = r.a === a ? '<' : '>'; cls += ' v'; } }
+    h += `<div class="${cls}"${key ? ` data-k="${key}"` : ''}>${txt}</div>`;
+  }
+  g.innerHTML = h;
+  $('pad').innerHTML = [...Array(N)].map((_, k) => `<button data-v="${k + 1}">${k + 1}</button>`).join('');
+}
+
+function conflicts() {
+  const N = S.N, v = S.vals, bad = new Set(), badR = new Set();
+  for (let i = 0; i < N * N; i++) if (v[i]) {
+    const r = (i / N) | 0, c = i % N;
+    for (let k = 0; k < N; k++) {
+      const j = r * N + k, l = k * N + c;
+      if (j !== i && v[j] === v[i]) bad.add(i);
+      if (l !== i && v[l] === v[i]) bad.add(i);
+    }
+  }
+  for (const r of S.rels) if (v[r.a] && v[r.b] && !(v[r.a] < v[r.b])) { bad.add(r.a); bad.add(r.b); badR.add(Math.min(r.a, r.b) + ',' + Math.max(r.a, r.b)); }
+  return { bad, badR };
+}
+
+function render() {
+  const N = S.N, { bad, badR } = conflicts();
+  const sr = sel >= 0 ? (sel / N) | 0 : -1, sc = sel >= 0 ? sel % N : -1, sv = sel >= 0 ? S.vals[sel] : 0;
+  document.querySelectorAll('#grid .c').forEach(el => {
+    const i = +el.dataset.i, x = S.vals[i];
+    let cls = 'c';
+    if (S.givens[i]) cls += ' g';
+    if (i === sel) cls += ' sel'; else if ((i / N | 0) === sr || i % N === sc) cls += ' peer';
+    if (sv && x === sv && i !== sel) cls += ' same';
+    if (bad.has(i)) cls += ' bad';
+    el.className = cls;
+    if (x) el.textContent = x;
+    else if (S.notes[i]) el.innerHTML = '<div class="nt">' + [...Array(N)].map((_, k) => `<span>${S.notes[i] & (1 << (k + 1)) ? k + 1 : ''}</span>`).join('') + '</div>';
+    else el.textContent = '';
+  });
+  document.querySelectorAll('#grid .s[data-k]').forEach(el => el.classList.toggle('bad', badR.has(el.dataset.k)));
+  $('notes').classList.toggle('on', notesMode);
+  $('undo').disabled = !hist.length;
+  // dim numbers already used N times
+  const used = new Array(N + 1).fill(0); S.vals.forEach(x => x && used[x]++);
+  document.querySelectorAll('#pad button').forEach(b => b.style.opacity = used[+b.dataset.v] >= N ? .4 : 1);
+  if (!S.done && S.vals.every(x => x) && !bad.size) {
+    S.done = true; timer.stop(); save(); sel = -1;
+    showWin('Solved', winText(S), newGame);
+  }
+}
+
+function put(i, val, notes) {
+  if (S.done || i < 0 || S.givens[i]) return;
+  if (S.vals[i] === val && S.notes[i] === notes) return;
+  hist.push([i, S.vals[i], S.notes[i]]);
+  S.vals[i] = val; S.notes[i] = notes;
+  if (val) { // clear that number from notes in the same row and column
+    const N = S.N, r = (i / N) | 0, c = i % N;
+    for (let k = 0; k < N; k++) for (const j of [r * N + k, k * N + c]) if (S.notes[j] & (1 << val)) { hist.push([j, S.vals[j], S.notes[j], 1]); S.notes[j] &= ~(1 << val); }
+    hist.push(['end']);
+  }
+  render(); save();
+}
+function enter(x) {
+  if (sel < 0 || S.givens[sel] || S.done) return;
+  if (notesMode && !S.vals[sel]) put(sel, 0, S.notes[sel] ^ (1 << x));
+  else put(sel, S.vals[sel] === x ? 0 : x, 0);
+}
+function undo() {
+  if (!hist.length || S.done) return;
+  let h = hist.pop();
+  if (h[0] === 'end') { // a placement plus its note clean-up
+    while (hist.length) { h = hist.pop(); S.vals[h[0]] = h[1]; S.notes[h[0]] = h[2]; if (!h[3]) break; }
+  } else { S.vals[h[0]] = h[1]; S.notes[h[0]] = h[2]; }
+  render(); save();
+}
+
+$('grid').addEventListener('click', e => { const c = e.target.closest('.c'); if (!c || S.done) return; sel = +c.dataset.i; render(); });
+$('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) enter(+b.dataset.v); });
+$('undo').onclick = undo;
+$('erase').onclick = () => { if (sel >= 0) put(sel, 0, 0); };
+$('notes').onclick = () => { notesMode = !notesMode; render(); };
+$('hint').onclick = () => {
+  if (S.done) return;
+  const N = S.N;
+  let pool = S.vals.map((x, i) => i).filter(i => S.vals[i] && S.vals[i] !== S.sol[i]);
+  const wrong = pool.length > 0;
+  if (!wrong) pool = sel >= 0 && !S.vals[sel] ? [sel] : S.vals.map((x, i) => i).filter(i => !S.vals[i]);
+  if (!pool.length) return;
+  const i = pool[rnd(pool.length)]; S.hints++; sel = i; put(i, S.sol[i], 0);
+  $('msg').textContent = wrong ? 'That cell was wrong, so it has been fixed.' : 'One cell filled in.';
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+addEventListener('keydown', e => {
+  if (!S || S.done) return;
+  const N = S.N;
+  if (/^[1-9]$/.test(e.key) && +e.key <= N) enter(+e.key);
+  else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { if (sel >= 0) put(sel, 0, 0); }
+  else if (e.key === 'n') { notesMode = !notesMode; render(); }
+  else if (e.key.startsWith('Arrow')) {
+    if (sel < 0) sel = 0; else { const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]; const r = Math.min(N - 1, Math.max(0, ((sel / N) | 0) + d[0])), c = Math.min(N - 1, Math.max(0, sel % N + d[1])); sel = r * N + c; }
+    render(); e.preventDefault();
+  }
+});
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>

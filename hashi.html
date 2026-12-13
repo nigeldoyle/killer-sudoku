@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Bridges</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<script src="solver.js"></script>
+<style>
+#svg{width:100%;height:100%;display:block;background:var(--panel);border-radius:12px;touch-action:none}
+.isl circle{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.isl text{fill:var(--ink);font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:-apple-system,system-ui,sans-serif}
+.isl.ok circle{fill:var(--okbg);stroke:var(--ok)}
+.isl.ok text{fill:var(--ok)}
+.isl.over circle{fill:var(--badbg);stroke:var(--bad)}
+.isl.over text{fill:var(--bad)}
+.isl.sel circle{stroke:var(--acc);stroke-width:4}
+.br{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.dotg{fill:var(--line)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Bridges</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><svg id="svg"></svg></div>
+  <div class="msg" id="msg">Swipe from an island towards another to add a bridge.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="clear">Clear</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Connect the islands with bridges so that each island has as many bridges as its number.</p>
+    <p>Bridges run straight across or down, never cross each other, and at most two can join the same pair of islands.</p>
+    <p>All the islands must end up connected into one group.</p>
+    <p>Swipe from an island towards a neighbour to add a bridge: once for one, again for two, a third time to remove them. You can also tap a bridge, or tap two islands one after the other.</p>
+    <p>Easy is 7×7, Medium 9×9, Hard 11×11, Expert 13×13.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+const HS_LEVEL = { easy: 7, medium: 9, hard: 11, expert: 13 };
+const HS_DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+// Candidate bridges: each island to the nearest island in each direction.
+function hsEdges(N, isl) {
+  const at = new Map(isl.map((p, k) => [p[0] * N + p[1], k])), edges = [];
+  isl.forEach(([r, c], a) => {
+    for (const [dr, dc] of HS_DIRS.slice(0, 2)) {
+      let rr = r + dr, cc = c + dc;
+      while (rr < N && cc < N && !at.has(rr * N + cc)) { rr += dr; cc += dc; }
+      if (rr < N && cc < N) { const b = at.get(rr * N + cc); if (rr - r + cc - c > 1) edges.push({ a, b, h: dr === 0 }); }
+    }
+  });
+  return edges;
+}
+const hsCross = (isl, e, f) => {
+  if (e.h === f.h) return false;
+  const H = e.h ? e : f, V = e.h ? f : e;
+  const hr = isl[H.a][0], hc1 = isl[H.a][1], hc2 = isl[H.b][1], vc = isl[V.a][1], vr1 = isl[V.a][0], vr2 = isl[V.b][0];
+  return vc > hc1 && vc < hc2 && hr > vr1 && hr < vr2;
+};
+function hsConnected(n, edges, cnt) {
+  const p = [...Array(n).keys()], f = x => p[x] === x ? x : (p[x] = f(p[x]));
+  let comps = n; edges.forEach((e, k) => { if (cnt(k) > 0) { const a = f(e.a), b = f(e.b); if (a !== b) { p[a] = b; comps--; } } });
+  return comps === 1;
+}
+function hsCount(N, isl, nums, limit = 2) {
+  const edges = hsEdges(N, isl), s = new CardSolver(edges.length * 2);
+  edges.forEach((e, k) => {
+    s.add([(2 * k + 1) * 2, (2 * k) * 2 + 1], 0, 1); // double implies single
+    if (isl.length > 2 && nums[e.a] === 1 && nums[e.b] === 1) s.add([(2 * k) * 2], 0, 0);
+    if (isl.length > 2 && nums[e.a] === 2 && nums[e.b] === 2) s.add([(2 * k + 1) * 2], 0, 0);
+  });
+  isl.forEach((_, a) => { const l = []; edges.forEach((e, k) => { if (e.a === a || e.b === a) l.push(4 * k, 4 * k + 2); }); s.add(l, nums[a], nums[a]); });
+  for (let i = 0; i < edges.length; i++) for (let j = i + 1; j < edges.length; j++) if (hsCross(isl, edges[i], edges[j])) s.add([4 * i, 4 * j], 0, 1);
+  const r = s.solve(limit, A => hsConnected(isl.length, edges, k => A[2 * k]));
+  return { count: r.count, edges, sol: r.sol };
+}
+function hsGenerate(level) {
+  const N = HS_LEVEL[level], target = Math.round(N * N / 4.6);
+  for (let att = 1; ; att++) {
+    const occ = new Array(N * N).fill(0), isl = [], br = new Map();
+    const add = (r, c) => { occ[r * N + c] = 'I'; isl.push([r, c]); return isl.length - 1; };
+    const nearIsland = (r, c) => HS_DIRS.some(([dr, dc]) => { const rr = r + dr, cc = c + dc; return rr >= 0 && cc >= 0 && rr < N && cc < N && occ[rr * N + cc] === 'I'; });
+    add(rnd(N), rnd(N));
+    for (let tries = 0; tries < 3000 && isl.length < target; tries++) {
+      const a = rnd(isl.length), [r, c] = isl[a], [dr, dc] = HS_DIRS[rnd(4)], L = 2 + rnd(Math.max(1, Math.min(5, N - 2)));
+      const rr = r + dr * L, cc = c + dc * L;
+      if (rr < 0 || cc < 0 || rr >= N || cc >= N || occ[rr * N + cc] || nearIsland(rr, cc)) continue;
+      let ok = true; for (let k = 1; k < L; k++) if (occ[(r + dr * k) * N + c + dc * k]) ok = false;
+      if (!ok) continue;
+      for (let k = 1; k < L; k++) occ[(r + dr * k) * N + c + dc * k] = dr ? 'V' : 'H';
+      const b = add(rr, cc); br.set(Math.min(a, b) + '-' + Math.max(a, b), Math.random() < 0.35 ? 2 : 1);
+    }
+    if (isl.length < target * 0.85) continue;
+    // a few extra bridges between islands that can already see each other, to make loops
+    for (const e of shuffle(hsEdges(N, isl))) {
+      const key = Math.min(e.a, e.b) + '-' + Math.max(e.a, e.b); if (br.has(key) || Math.random() > 0.35) continue;
+      const [r1, c1] = isl[e.a], [r2, c2] = isl[e.b]; let ok = true; const cells = [];
+      if (e.h) for (let c = c1 + 1; c < c2; c++) cells.push(r1 * N + c); else for (let r = r1 + 1; r < r2; r++) cells.push(r * N + c1);
+      for (const i of cells) if (occ[i]) ok = false;
+      if (!ok) continue;
+      for (const i of cells) occ[i] = e.h ? 'H' : 'V';
+      br.set(key, Math.random() < 0.3 ? 2 : 1);
+    }
+    const nums = isl.map(() => 0); for (const [k, v] of br) { const [a, b] = k.split('-').map(Number); nums[a] += v; nums[b] += v; }
+    const r = hsCount(N, isl, nums);
+    if (r.count !== 1) continue;
+    const sol = r.edges.map((e, k) => r.sol[2 * k] + r.sol[2 * k + 1]);
+    return { N, isl, nums, edges: r.edges.map(({ a, b, h }) => ({ a, b, h })), sol, attempts: att };
+  }
+}
+
+/*END*/
+const $ = id => document.getElementById(id);
+const DB = store('hashi-v1');
+let S = null, hist = [], selIsl = -1;
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+const MSG = 'Swipe from an island towards another to add a bridge.';
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = hsGenerate(level);
+    S = { N: p.N, level, isl: p.isl, nums: p.nums, edges: p.edges, sol: p.sol, vals: new Array(p.edges.length).fill(0), secs: 0, done: false, hints: 0 };
+    hist = []; selIsl = -1; render(); save(); timer.start(); $('msg').textContent = MSG;
+  });
+}
+const counts = () => { const n = S.isl.map(() => 0); S.edges.forEach((e, k) => { n[e.a] += S.vals[k]; n[e.b] += S.vals[k]; }); return n; };
+function render() {
+  const N = S.N, svg = $('svg'), cs = 100 / N, P = ([r, c]) => [(c + .5) * cs, (r + .5) * cs];
+  svg.setAttribute('viewBox', '0 0 100 100');
+  let h = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) h += `<circle class="dotg" cx="${(c + .5) * cs}" cy="${(r + .5) * cs}" r="${cs * .05}"/>`;
+  S.edges.forEach((e, k) => {
+    const v = S.vals[k]; if (!v) return;
+    const [x1, y1] = P(S.isl[e.a]), [x2, y2] = P(S.isl[e.b]), sw = cs * .07, off = cs * .12;
+    const line = o => `<line class="br" style="stroke-width:${sw}" x1="${x1 + (e.h ? 0 : o)}" y1="${y1 + (e.h ? o : 0)}" x2="${x2 + (e.h ? 0 : o)}" y2="${y2 + (e.h ? o : 0)}"/>`;
+    h += v === 1 ? line(0) : line(-off) + line(off);
+  });
+  const n = counts();
+  S.isl.forEach((p, a) => {
+    const [x, y] = P(p), cls = 'isl' + (n[a] === S.nums[a] ? ' ok' : n[a] > S.nums[a] ? ' over' : '') + (a === selIsl ? ' sel' : '');
+    h += `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${cs * .38}" style="stroke-width:${cs * .05}"/><text x="${x}" y="${y}" style="font-size:${cs * .44}px">${S.nums[a]}</text></g>`;
+  });
+  svg.innerHTML = h;
+  $('undo').disabled = !hist.length;
+  if (!S.done && n.every((x, a) => x === S.nums[a]) && hsConnected(S.isl.length, S.edges, k => S.vals[k])) {
+    S.done = true; timer.stop(); save();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function cycle(k) {
+  if (S.done || k < 0) return;
+  const nv = (S.vals[k] + 1) % 3;
+  if (S.vals[k] === 0) {
+    const blocker = S.edges.findIndex((f, j) => S.vals[j] && hsCross(S.isl, S.edges[k], f));
+    if (blocker >= 0) { $('msg').textContent = 'That bridge would cross another one.'; return; }
+  }
+  hist.push([k, S.vals[k]]); S.vals[k] = nv; $('msg').textContent = MSG; render(); save();
+}
+const edgeBetween = (a, b) => S.edges.findIndex(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+function edgeFrom(a, dir) { // dir: 0 right, 1 down, 2 left, 3 up
+  const [r, c] = S.isl[a];
+  return S.edges.findIndex(e => {
+    if (e.a !== a && e.b !== a) return false;
+    const o = S.isl[e.a === a ? e.b : e.a];
+    return dir === 0 ? o[0] === r && o[1] > c : dir === 1 ? o[1] === c && o[0] > r : dir === 2 ? o[0] === r && o[1] < c : o[1] === c && o[0] < r;
+  });
+}
+const toBoard = e => { const b = $('svg').getBoundingClientRect(); return [(e.clientX - b.left) / b.width * S.N, (e.clientY - b.top) / b.height * S.N]; }; // [x,y] in cells
+const islandAt = ([x, y]) => S.isl.findIndex(([r, c]) => Math.hypot(c + .5 - x, r + .5 - y) < .48);
+function edgeNear([x, y]) {
+  let best = -1, bd = .32;
+  S.edges.forEach((e, k) => {
+    const [r1, c1] = S.isl[e.a], [r2, c2] = S.isl[e.b];
+    const d = e.h ? (x > c1 + .5 && x < c2 + .5 ? Math.abs(y - (r1 + .5)) : 9) : (y > r1 + .5 && y < r2 + .5 ? Math.abs(x - (c1 + .5)) : 9);
+    if (d < bd) { bd = d; best = k; }
+  });
+  return best;
+}
+let down = null;
+$('svg').addEventListener('pointerdown', e => { if (S.done) return; e.preventDefault(); const p = toBoard(e); down = { p, isl: islandAt(p) }; });
+addEventListener('pointerup', e => {
+  if (!down) return; const d = down; down = null; const p = toBoard(e);
+  const dx = p[0] - d.p[0], dy = p[1] - d.p[1], moved = Math.hypot(dx, dy) > .35;
+  if (moved && d.isl >= 0) {
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+    const k = edgeFrom(d.isl, dir); selIsl = -1;
+    if (k >= 0) cycle(k); else render();
+    return;
+  }
+  if (moved) return;
+  if (d.isl >= 0) {
+    if (selIsl >= 0 && selIsl !== d.isl) { const k = edgeBetween(selIsl, d.isl); selIsl = -1; if (k >= 0) cycle(k); else { $('msg').textContent = 'Those islands can\'t be joined.'; render(); } }
+    else { selIsl = selIsl === d.isl ? -1 : d.isl; render(); }
+    return;
+  }
+  selIsl = -1; const k = edgeNear(p); if (k >= 0) cycle(k); else render();
+});
+addEventListener('pointercancel', () => { down = null; });
+
+$('undo').onclick = () => { if (!hist.length || S.done) return; const [k, v] = hist.pop(); S.vals[k] = v; render(); save(); };
+$('clear').onclick = () => { if (S.done) return; S.vals.forEach((v, k) => { if (v) hist.push([k, v]); S.vals[k] = 0; }); render(); save(); };
+$('hint').onclick = () => {
+  if (S.done) return;
+  const ks = S.vals.map((v, k) => k), wrong = ks.filter(k => S.vals[k] > S.sol[k]);
+  S.hints++;
+  if (wrong.length) { for (const k of wrong) { hist.push([k, S.vals[k]]); S.vals[k] = S.sol[k]; } $('msg').textContent = 'Removed bridges that were wrong.'; render(); save(); return; }
+  const todo = ks.filter(k => S.vals[k] < S.sol[k]); if (!todo.length) return;
+  const k = todo[rnd(todo.length)]; hist.push([k, S.vals[k]]); S.vals[k] = S.sol[k];
+  $('msg').textContent = 'Added a bridge.'; render(); save();
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>
