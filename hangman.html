@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Hangman</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+.tabs{display:flex;gap:6px;width:100%;max-width:var(--bw);background:var(--btn);padding:4px;border-radius:12px}
+.tabs button{flex:1;min-height:40px;background:transparent;font-size:15px;font-weight:600}
+.tabs button.on{background:var(--panel);box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+#pic{width:min(62vw,40vh,300px);height:auto;display:block}
+#pic .gal{stroke:var(--muted);stroke-width:4;stroke-linecap:round;fill:none}
+#pic .man{stroke:var(--ink);stroke-width:4;stroke-linecap:round;fill:none;transition:opacity .25s}
+#pic .man.off{opacity:0}
+#pic.lost .man{stroke:var(--bad)}
+#pic.won .man{stroke:var(--ok)}
+.clue{font-size:15px;color:var(--muted);text-align:center;min-height:20px}
+.clue b{color:var(--ink)}
+#word{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;width:100%;max-width:var(--bw)}
+#word .w{display:flex;gap:4px}
+#word span{width:clamp(20px,7.5vw,34px);height:clamp(32px,10vw,44px);border-bottom:3px solid var(--ink);display:grid;place-items:end center;font-size:clamp(20px,6.6vw,30px);font-weight:700;padding-bottom:2px;text-transform:uppercase}
+#word span.p{border-bottom:0}
+#word span.miss{color:var(--bad)}
+.lives{font-size:14px;color:var(--muted)}
+#keys{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:5px;width:100%;max-width:var(--bw)}
+#keys button{min-height:46px;font-size:18px;font-weight:600;padding:0;border-radius:8px}
+#keys button.hit{background:var(--okbg);color:var(--ok)}
+#keys button.miss{background:var(--badbg);color:var(--bad);opacity:.7}
+#keys button:disabled{cursor:default}
+.card{width:100%;max-width:var(--bw);background:var(--panel);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.card input{font:inherit;font-size:18px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
+.card input:focus{outline:none;border-color:var(--acc)}
+.card .big{min-height:50px;background:var(--acc);color:#fff;font-size:17px;font-weight:600}
+.card .err{color:var(--bad);font-size:14px;min-height:18px}
+.card p{margin:0;font-size:15px;line-height:1.45}
+.handover{text-align:center;align-items:center;padding:28px 16px}
+.handover h2{margin:0;font-size:24px}
+.score{display:flex;gap:16px;font-size:14px;color:var(--muted)}
+.score b{color:var(--ink)}
+.end{display:flex;gap:8px;width:100%;max-width:var(--bw)}
+.end button{flex:1;min-height:50px;font-size:16px;font-weight:600}
+.end button.p{background:var(--acc);color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Hangman</option></select></h1>
+    <div class="meta"><select id="level" aria-label="Word length"><option value="easy">Short words</option><option value="medium" selected>Medium words</option><option value="hard">Long words</option></select></div>
+  </header>
+  <div class="tabs" role="tablist"><button id="tAuto" class="on">Random word</button><button id="tFriend">Friend's word</button></div>
+
+  <!-- friend's word: setter types it -->
+  <div class="card" id="setup" hidden>
+    <p>Type a word or short phrase, then hand the phone over. Don't let the guesser see.</p>
+    <label>Secret word or phrase<input id="secret" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="e.g. kangaroo"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="show" type="checkbox" style="width:22px;height:22px"> Show what I'm typing</label>
+    <label>Clue for the guesser (optional)<input id="clueIn" type="text" autocomplete="off" maxlength="40" placeholder="e.g. Australian animal"></label>
+    <div class="err" id="err"></div>
+    <button class="big" id="ready">Hand over to the guesser</button>
+  </div>
+  <div class="card handover" id="handover" hidden>
+    <h2>Pass the phone to the guesser</h2>
+    <p>The word is hidden. Tap when you're ready to start guessing.</p>
+    <button class="big" id="go" style="width:100%">Start guessing</button>
+  </div>
+
+  <!-- play -->
+  <svg id="pic" viewBox="0 0 200 180" aria-label="Hangman drawing">
+    <path class="gal" d="M20 170h110M50 170V12h80v22"/>
+    <circle class="man" cx="130" cy="50" r="16"/>
+    <path class="man" d="M130 66v50"/>
+    <path class="man" d="M130 80l-24 20"/>
+    <path class="man" d="M130 80l24 20"/>
+    <path class="man" d="M130 116l-20 34"/>
+    <path class="man" d="M130 116l20 34"/>
+  </svg>
+  <div class="clue" id="clue"></div>
+  <div id="word" aria-live="polite"></div>
+  <div class="lives" id="lives"></div>
+  <div id="keys"></div>
+  <div class="end" id="end" hidden><button id="again" class="p">New word</button></div>
+  <div class="score" id="score"></div>
+  <details class="help"><summary>How to play</summary>
+    <p>Guess the hidden word one letter at a time. Each wrong letter adds a part to the drawing. Six wrong guesses and you've lost.</p>
+    <p><b>Random word</b> picks a word from the built-in list and shows its category as a clue. Choose short, medium or long words at the top.</p>
+    <p><b>Friend's word</b> lets one person type a word or phrase, with an optional clue, then hand the phone to someone else to guess.</p>
+  </details>
+</div>
+<script>
+{
+const WORDS = {
+  'Animal': 'ant bat bear bee bison buffalo camel cat cheetah chicken cobra cockatoo crab crocodile deer dingo dog dolphin donkey dragonfly duck eagle echidna eel elephant emu falcon ferret flamingo fox frog gecko giraffe goanna goat gorilla hamster hedgehog hippopotamus horse jellyfish kangaroo koala kookaburra leopard lion lizard lobster magpie meerkat monkey moose mouse octopus ostrich otter owl panda parrot pelican penguin pig platypus possum puffin rabbit raccoon rhinoceros salmon scorpion seal shark sheep snail snake spider squid squirrel starfish swan tiger tortoise turtle walrus wallaby whale wolf wombat zebra',
+  'Food': 'apple apricot avocado bacon banana biscuit bread broccoli burger butter cabbage cake carrot cauliflower celery cheese cherry chocolate coconut cookie cucumber custard doughnut dumpling eggplant flapjack garlic grape hamburger honey icecream jam kiwifruit lamington lasagne lemon lettuce mango meatball muffin mushroom noodle omelette onion orange pancake pasta pavlova peach peanut pear pepper pickle pie pineapple pizza popcorn potato pretzel pumpkin raspberry rice sandwich sausage scone spaghetti strawberry sultana sushi taco toast tomato trifle vegemite waffle watermelon yoghurt',
+  'Sport': 'archery athletics badminton baseball basketball bowling boxing canoeing cricket croquet cycling darts diving fencing football golf gymnastics hockey hurdles javelin judo karate kayaking lacrosse marathon netball orienteering polo rowing rugby sailing skateboarding skiing snooker snowboarding softball squash surfing swimming tennis triathlon volleyball wrestling yachting',
+  'Country': 'argentina australia austria belgium brazil canada chile china colombia croatia cuba denmark egypt england estonia fiji finland france germany ghana greece iceland india indonesia ireland italy jamaica japan kenya latvia malaysia malta mexico morocco nepal netherlands nigeria norway pakistan peru poland portugal romania russia samoa scotland singapore spain sweden switzerland thailand tonga turkey uganda ukraine vietnam wales zambia',
+  'Outdoors': 'backpack billabong binoculars bushwalk campfire canoe canyon cave cliff compass desert forest gorge hammock headtorch hiking island jungle kayak lagoon lake lantern map meadow mountain outback paddle rainforest ridge river rope sleepingbag stream summit sunset swag tent torch trail valley volcano waterfall waterbottle wilderness',
+  'Home': 'armchair balcony bathtub bedroom blanket bookshelf bucket candle carpet ceiling chimney clock cupboard curtain cushion doorbell drawer fireplace fridge garage garden hallway kettle kitchen ladder lamp laundry letterbox microwave mirror pillow saucepan shower sofa staircase stool table teapot television toaster towel vacuum wardrobe window',
+  'Job': 'actor architect astronaut baker barber builder butcher carpenter chef dentist detective doctor electrician engineer farmer firefighter florist gardener journalist judge librarian lifeguard mechanic musician nurse optician painter paramedic pharmacist photographer pilot plumber police postman scientist sailor soldier surgeon teacher vet waiter writer',
+  'Thing': 'anchor balloon bicycle blanket bridge camera candle castle compass crayon diamond envelope feather flag guitar hammer helicopter jigsaw kite ladder magnet necklace notebook paintbrush parachute passport piano pyramid rainbow robot rocket sandcastle scissors skateboard snowman spaceship sponge submarine telescope trampoline treasure trumpet umbrella violin whistle windmill',
+};
+const LEN = { easy: [3, 6], medium: [6, 8], hard: [9, 20] };
+const pickWord = level => {
+  const [lo, hi] = LEN[level], pool = [];
+  for (const [cat, list] of Object.entries(WORDS)) for (const w of list.split(' ')) if (w.length >= lo && w.length <= hi) pool.push([w, cat]);
+  return pool[rnd(pool.length)];
+};
+const NICE = { icecream: 'ice cream', sleepingbag: 'sleeping bag', waterbottle: 'water bottle' }; // shown with spaces
+const LIVES = 6;
+const $ = id => document.getElementById(id);
+const DB = store('hangman-v1');
+let S = DB.get() || {};
+S.mode = S.mode || 'auto'; S.score = S.score || { auto: [0, 0], friend: [0, 0] };
+const save = () => DB.set(S);
+const keyRows = 'QWERTYUIOP ASDFGHJKL ZXCVBNM';
+
+function newAuto() {
+  const [w, cat] = pickWord($('level').value);
+  S.round = { word: (NICE[w] || w).toUpperCase(), clue: cat, guessed: [], mode: 'auto' };
+  save(); show();
+}
+function show() {
+  const friend = S.mode === 'friend', r = S.round;
+  $('tAuto').classList.toggle('on', !friend); $('tFriend').classList.toggle('on', friend);
+  $('level').parentElement.style.visibility = friend ? 'hidden' : 'visible';
+  const playing = r && r.mode === S.mode && !r.hidden;
+  $('setup').hidden = !(friend && (!r || r.mode !== 'friend' || r.setup));
+  $('handover').hidden = !(friend && r && r.mode === 'friend' && r.hidden && !r.setup);
+  for (const id of ['pic', 'clue', 'word', 'lives', 'keys']) $(id).toggleAttribute('hidden', !playing);
+  $('end').hidden = true;
+  const sc = S.score[S.mode];
+  $('score').innerHTML = `<span>Won <b>${sc[0]}</b> · Lost <b>${sc[1]}</b></span>`;
+  if (playing) render();
+}
+function state() {
+  const r = S.round, letters = new Set(r.word.replace(/[^A-Z]/g, ''));
+  const wrong = r.guessed.filter(c => !letters.has(c)).length;
+  const won = [...letters].every(c => r.guessed.includes(c)), lost = wrong >= LIVES;
+  return { wrong, won, lost };
+}
+function render() {
+  const r = S.round, { wrong, won, lost } = state(), over = won || lost;
+  document.querySelectorAll('#pic .man').forEach((el, k) => el.classList.toggle('off', k >= wrong));
+  $('pic').classList.toggle('lost', lost); $('pic').classList.toggle('won', won);
+  $('clue').innerHTML = r.clue ? `Clue: <b></b>` : '';
+  if (r.clue) $('clue').querySelector('b').textContent = r.clue;
+  $('word').innerHTML = r.word.split(' ').map(w => '<div class="w">' + [...w].map(ch => {
+    if (!/[A-Z]/.test(ch)) return `<span class="p">${ch.replace(/[<&>]/g, '')}</span>`;
+    const seen = r.guessed.includes(ch);
+    return `<span class="${!seen && lost ? 'miss' : ''}">${seen || lost ? ch : ''}</span>`;
+  }).join('') + '</div>').join('');
+  $('lives').textContent = won ? 'You got it!' : lost ? 'Out of guesses.' : `${LIVES - wrong} wrong guess${LIVES - wrong === 1 ? '' : 'es'} left`;
+  const letters = r.word;
+  $('keys').innerHTML = [...keyRows.replace(/ /g, '')].map((c, k) => {
+    const g = r.guessed.includes(c), cls = g ? (letters.includes(c) ? 'hit' : 'miss') : '';
+    const start = k === 10 ? 'grid-column:2 / span 2' : k === 19 ? 'grid-column:4 / span 2' : 'grid-column:span 2';
+    return `<button data-k="${c}" class="${cls}" style="${start}" ${g || over ? 'disabled' : ''}>${c}</button>`;
+  }).join('');
+  $('end').hidden = !over;
+  $('again').textContent = S.mode === 'friend' ? 'New word' : 'Next word';
+  if (over && !r.scored) { r.scored = 1; S.score[S.mode][won ? 0 : 1]++; save(); $('score').innerHTML = `<span>Won <b>${S.score[S.mode][0]}</b> · Lost <b>${S.score[S.mode][1]}</b></span>`; }
+}
+function guess(c) {
+  const r = S.round; if (!r || r.hidden || r.guessed.includes(c)) return;
+  const { won, lost } = state(); if (won || lost) return;
+  r.guessed.push(c); save(); render();
+}
+
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) guess(b.dataset.k); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
+  if (/^[a-z]$/i.test(e.key)) guess(e.key.toUpperCase());
+  else if (e.key === 'Enter' && !$('end').hidden) $('again').click();
+});
+$('tAuto').onclick = () => { S.mode = 'auto'; if (!S.round || S.round.mode !== 'auto') newAuto(); else { save(); show(); } };
+$('tFriend').onclick = () => { S.mode = 'friend'; if (S.round && S.round.mode !== 'friend') S.round = null; save(); show(); if (!S.round) $('secret').focus(); };
+$('level').onchange = () => { if (S.mode === 'auto') newAuto(); };
+$('again').onclick = () => {
+  if (S.mode === 'auto') return newAuto();
+  S.round = null; $('secret').value = ''; $('clueIn').value = ''; $('err').textContent = ''; save(); show();
+};
+$('show').onchange = () => { $('secret').type = $('show').checked ? 'text' : 'password'; };
+$('ready').onclick = () => {
+  const w = $('secret').value.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (!/[A-Z]/.test(w)) { $('err').textContent = 'Type a word using the letters A to Z.'; return; }
+  if (/[^A-Z '\-]/.test(w)) { $('err').textContent = 'Use only letters, spaces, hyphens and apostrophes.'; return; }
+  S.round = { word: w, clue: $('clueIn').value.trim(), guessed: [], mode: 'friend', hidden: true };
+  $('secret').value = ''; $('clueIn').value = ''; $('show').checked = false; $('secret').type = 'password'; $('err').textContent = '';
+  document.activeElement && document.activeElement.blur(); save(); show();
+};
+$('secret').addEventListener('keydown', e => { if (e.key === 'Enter') $('clueIn').focus(); });
+$('clueIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('ready').click(); });
+$('go').onclick = () => { S.round.hidden = false; save(); show(); };
+
+if (S.mode === 'auto' && (!S.round || S.round.mode !== 'auto')) newAuto(); else show();
+}
+</script>
+</body>
+</html>

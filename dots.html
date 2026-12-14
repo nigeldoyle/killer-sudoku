@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Dots and Boxes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+:root{--p1:#2453c7;--p2:#d23c3c;--p3:#2f9e5b;--p4:#e07b00}
+@media (prefers-color-scheme: dark){:root{--p1:#7aa2ff;--p2:#ff7b7b;--p3:#5fd08a;--p4:#ffab4a}}
+#svg{width:100%;height:100%;display:block;touch-action:none}
+.dot{fill:var(--ink)}
+.ghost{stroke:var(--line);stroke-dasharray:1.2 1.6}
+.ln{stroke:var(--ink);stroke-linecap:round}
+.ln.last{stroke:var(--acc)}
+.own{font-weight:800;text-anchor:middle;dominant-baseline:central;font-family:-apple-system,system-ui,sans-serif}
+.turn{font-size:17px;font-weight:600;min-height:24px;text-align:center}
+.turn b{color:var(--pc)}
+#players{width:100%;max-width:var(--bw);display:flex;flex-direction:column;gap:6px}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:6px 10px;border:2px solid transparent}
+.pl.cur{border-color:var(--pc)}
+.pl .n{width:32px;height:32px;border-radius:50%;background:var(--pc);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.pl input{flex:1;font:inherit;font-size:17px;border:0;background:transparent;color:var(--ink);padding:8px 2px;-webkit-user-select:text;user-select:text;border-bottom:1px dashed var(--line);border-radius:0}
+.pl input:focus{outline:none;border-bottom-color:var(--acc)}
+.pl .s{font-size:22px;font-weight:800;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.confirm{width:100%;max-width:var(--bw);background:var(--accbg);border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px;font-size:15px}
+.confirm span{flex:1}
+.confirm button{padding:10px 12px;min-height:44px}
+.confirm button.p{background:var(--acc);color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Dots and Boxes</option></select></h1>
+    <div class="meta">
+      <select id="np" aria-label="Players"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select>
+      <select id="size" aria-label="Board size"><option value="3">3×3</option><option value="4">4×4</option><option value="5" selected>5×5</option><option value="6">6×6</option><option value="7">7×7</option></select>
+    </div>
+  </header>
+  <div class="confirm" id="confirm" hidden><span>Start a new game with these settings?</span><button class="p" id="cYes">New game</button><button id="cNo">Keep playing</button></div>
+  <div class="turn" id="turn"></div>
+  <div class="board"><svg id="svg"></svg></div>
+  <div id="players"></div>
+  <div class="row"><button id="undo">Undo</button><button id="new">New game</button></div>
+  <details class="help"><summary>How to play</summary>
+    <p>Take turns to draw a line between two dots that are next to each other, across or down. Tap between the dots to draw.</p>
+    <p>If your line completes a box, the box is yours, marked with your number, and you take another turn.</p>
+    <p>When every line is drawn, whoever owns the most boxes wins. Tap a name to change it.</p>
+  </details>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DB = store('dots-v1');
+let S = DB.get();
+const save = () => DB.set(S);
+const pc = p => `var(--p${p})`;
+const names = () => S.names.slice(0, S.np).map((n, k) => n.trim() || `Player ${k + 1}`);
+
+function fresh(np, size) {
+  const R = size, C = size, old = S ? S.names : ['', '', '', ''];
+  S = { np, R, C, names: old, h: new Array((R + 1) * C).fill(0), v: new Array(R * (C + 1)).fill(0), box: new Array(R * C).fill(0), turn: 1, moves: [], done: false };
+  save();
+}
+// boxes touched by a line: h index (r,c) is the top of box (r,c) and the bottom of box (r-1,c)
+function boxesOf(t, i) {
+  const { R, C } = S, o = [];
+  if (t === 'h') { const r = (i / C) | 0, c = i % C; if (r < R) o.push(r * C + c); if (r > 0) o.push((r - 1) * C + c); }
+  else { const r = (i / (C + 1)) | 0, c = i % (C + 1); if (c < C) o.push(r * C + c); if (c > 0) o.push(r * C + c - 1); }
+  return o;
+}
+const closed = b => { const { C } = S, r = (b / C) | 0, c = b % C; return S.h[r * C + c] && S.h[(r + 1) * C + c] && S.v[r * (C + 1) + c] && S.v[r * (C + 1) + c + 1]; };
+
+function play(t, i) {
+  if (S.done || S[t][i]) return;
+  const p = S.turn; S[t][i] = p;
+  const got = boxesOf(t, i).filter(b => !S.box[b] && closed(b));
+  for (const b of got) S.box[b] = p;
+  S.moves.push([t, i, p, got]);
+  if (!got.length) S.turn = p % S.np + 1;
+  if (S.box.every(x => x)) S.done = true;
+  save(); render();
+  if (S.done) finish();
+}
+function undo() {
+  const m = S.moves.pop(); if (!m) return;
+  const [t, i, p, got] = m; S[t][i] = 0; for (const b of got) S.box[b] = 0; S.turn = p; S.done = false;
+  save(); render();
+}
+function finish() {
+  const sc = scores(), best = Math.max(...sc), win = names().filter((_, k) => sc[k] === best);
+  const title = win.length > 1 ? (win.length === S.np ? 'It\'s a draw' : 'Joint winners') : `${win[0]} wins!`;
+  showWin(title, names().map((n, k) => `${n} ${sc[k]}`).join(' · '), () => { fresh(S.np, S.R); render(); });
+  $('winDlg').querySelector('button').textContent = 'Play again';
+}
+const scores = () => [...Array(S.np)].map((_, k) => S.box.filter(x => x === k + 1).length);
+
+function render() {
+  const { R, C } = S, m = 6, u = (100 - 2 * m) / Math.max(R, C), X = c => m + c * u, Y = r => m + r * u;
+  const last = S.moves[S.moves.length - 1];
+  let h = '';
+  S.box.forEach((p, b) => { if (!p) return; const r = (b / C) | 0, c = b % C;
+    h += `<rect x="${X(c)}" y="${Y(r)}" width="${u}" height="${u}" fill="${pc(p)}" opacity=".13"/><text class="own" x="${X(c) + u / 2}" y="${Y(r) + u / 2}" fill="${pc(p)}" style="font-size:${u * .45}px">${p}</text>`; });
+  const sw = Math.max(.9, u * .07);
+  for (let r = 0; r <= R; r++) for (let c = 0; c < C; c++) { const i = r * C + c, on = S.h[i], isLast = last && last[0] === 'h' && last[1] === i;
+    h += `<line class="${on ? 'ln' + (isLast ? ' last' : '') : 'ghost'}" style="stroke-width:${on ? sw : .35}" x1="${X(c)}" y1="${Y(r)}" x2="${X(c + 1)}" y2="${Y(r)}"/>`; }
+  for (let r = 0; r < R; r++) for (let c = 0; c <= C; c++) { const i = r * (C + 1) + c, on = S.v[i], isLast = last && last[0] === 'v' && last[1] === i;
+    h += `<line class="${on ? 'ln' + (isLast ? ' last' : '') : 'ghost'}" style="stroke-width:${on ? sw : .35}" x1="${X(c)}" y1="${Y(r)}" x2="${X(c)}" y2="${Y(r + 1)}"/>`; }
+  for (let r = 0; r <= R; r++) for (let c = 0; c <= C; c++) h += `<circle class="dot" cx="${X(c)}" cy="${Y(r)}" r="${Math.max(1, u * .08)}"/>`;
+  $('svg').setAttribute('viewBox', '0 0 100 100'); $('svg').innerHTML = h;
+
+  const sc = scores(), nm = names();
+  // rebuild the player list only when the number of players changes, so typing isn't interrupted
+  if ($('players').children.length !== S.np) {
+    $('players').innerHTML = [...Array(S.np)].map((_, k) => `<div class="pl" style="--pc:${pc(k + 1)}"><span class="n">${k + 1}</span><input data-k="${k}" maxlength="16" placeholder="Player ${k + 1}" aria-label="Name for player ${k + 1}" autocomplete="off"><span class="s"></span></div>`).join('');
+    $('players').querySelectorAll('input').forEach(inp => { inp.value = S.names[+inp.dataset.k]; });
+  }
+  $('players').querySelectorAll('.pl').forEach((el, k) => { el.classList.toggle('cur', !S.done && S.turn === k + 1); el.querySelector('.s').textContent = sc[k]; });
+  const t = $('turn'); t.style.setProperty('--pc', pc(S.turn));
+  if (S.done) t.textContent = 'Game over';
+  else { t.innerHTML = '<b></b>\'s turn'; t.querySelector('b').textContent = nm[S.turn - 1]; if (last && last[3].length && last[2] === S.turn) t.append(' – go again'); }
+  $('undo').disabled = !S.moves.length;
+  $('np').value = S.np; $('size').value = S.R;
+}
+
+// tap nearest line
+$('svg').addEventListener('pointerdown', e => {
+  e.preventDefault(); if (S.done) return;
+  const b = $('svg').getBoundingClientRect(), { R, C } = S, m = 6, u = (100 - 2 * m) / Math.max(R, C);
+  const x = ((e.clientX - b.left) / b.width * 100 - m) / u, y = ((e.clientY - b.top) / b.height * 100 - m) / u; // in dot units
+  let best = null, bd = .42;
+  const tryEdge = (t, i, mx, my) => { const d = Math.hypot(x - mx, y - my); if (d < bd && !S[t][i]) { bd = d; best = [t, i]; } };
+  for (let r = 0; r <= R; r++) for (let c = 0; c < C; c++) tryEdge('h', r * C + c, c + .5, r);
+  for (let r = 0; r < R; r++) for (let c = 0; c <= C; c++) tryEdge('v', r * (C + 1) + c, c, r + .5);
+  if (best) play(...best);
+});
+$('players').addEventListener('input', e => { const k = e.target.dataset.k; if (k === undefined) return; S.names[+k] = e.target.value; save(); render(); });
+$('players').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('undo').onclick = undo;
+$('new').onclick = () => { fresh(S.np, S.R); render(); };
+const settingsChanged = () => {
+  const np = +$('np').value, size = +$('size').value;
+  if (!S.moves.length || S.done) { fresh(np, size); render(); return; }
+  $('confirm').hidden = false;
+};
+$('np').onchange = settingsChanged; $('size').onchange = settingsChanged;
+$('cYes').onclick = () => { $('confirm').hidden = true; fresh(+$('np').value, +$('size').value); render(); };
+$('cNo').onclick = () => { $('confirm').hidden = true; $('np').value = S.np; $('size').value = S.R; };
+
+if (!S || !S.h) fresh(2, 5);
+render();
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Offline cache for the Puzzles app. Bump VERSION when files change.
-const VERSION = 'puzzles-v4';
-const FILES = ['./', './index.html', './balance.html', './futoshiki.html', './queens.html', './nonogram.html', './akari.html', './hashi.html', './numberlink.html', './minesweeper.html', './games.js', './solver.js', './common.css', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const VERSION = 'puzzles-v5';
+const FILES = ['./', './index.html', './balance.html', './futoshiki.html', './queens.html', './nonogram.html', './akari.html', './hashi.html', './numberlink.html', './minesweeper.html', './hangman.html', './dots.html', './games.js', './solver.js', './common.css', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
