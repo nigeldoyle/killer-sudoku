@@ -8,6 +8,7 @@ const GAMES = [
   ['akari.html', 'Light Up'],
   ['hashi.html', 'Bridges'],
   ['numberlink.html', 'Numberlink'],
+  ['minesweeper.html', 'Minesweeper'],
 ];
 const HERE = location.pathname.split('/').pop() || 'index.html';
 try { localStorage.setItem('puzzles-last', HERE); sessionStorage.setItem('puzzles-nav', '1'); } catch (e) {}

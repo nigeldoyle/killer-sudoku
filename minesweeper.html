@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Minesweeper</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+:root{--cov:#c9d3e6;--covhi:#dbe3f1;--opn:var(--panel)}
+@media (prefers-color-scheme: dark){:root{--cov:#3a4459;--covhi:#46516a}}
+#grid{display:grid;width:100%;height:100%;gap:2px;-webkit-touch-callout:none}
+.m{border-radius:4px;background:var(--cov);display:grid;place-items:center;cursor:pointer;font-weight:800;font-size:calc(var(--bw)/var(--n)/1.8);line-height:1;font-variant-numeric:tabular-nums;box-shadow:inset 0 -2px 0 rgb(0 0 0 / .12)}
+.m.o{background:var(--opn);box-shadow:none;cursor:default}
+.m.n1{color:#2453c7}.m.n2{color:#2f8f4e}.m.n3{color:#d23c3c}.m.n4{color:#5b2a9c}.m.n5{color:#9a3b12}.m.n6{color:#0d8a8a}.m.n7{color:#333}.m.n8{color:#888}
+@media (prefers-color-scheme: dark){.m.n1{color:#7aa2ff}.m.n2{color:#5fd08a}.m.n3{color:#ff7b7b}.m.n4{color:#c39bff}.m.n5{color:#ffab70}.m.n6{color:#5fe0e0}.m.n7{color:#ddd}.m.n8{color:#aaa}}
+.m.boom{background:var(--bad)}
+.m.wrongf{background:var(--badbg)}
+.m svg{width:66%;height:66%}
+.m.hint{outline:3px solid var(--ok);outline-offset:-3px}
+.stat{width:100%;max-width:var(--bw);display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:-4px}
+#count{font-weight:700;color:var(--ink)}
+#lost button#lNew{background:var(--btn);color:var(--ink)}
+#lost{border:0;border-radius:16px;background:var(--panel);color:var(--ink);padding:24px 28px;text-align:center;max-width:320px}
+#lost .b{display:flex;gap:8px;justify-content:center}
+#lost button{padding:12px 16px;margin-top:6px;font-size:16px}
+#lost button.p{background:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Minesweeper</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="stat"><span id="count">0 mines left</span><span id="flags"></span></div>
+  <div class="board"><div id="grid"></div></div>
+  <div class="msg" id="msg">Tap any cell to start.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="flag">🚩 Flag mode</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Uncover every cell that isn't a mine. A number tells you how many of the eight cells around it hold mines.</p>
+    <p>Tap to uncover. Press and hold, or turn on Flag mode, to mark a mine with a flag.</p>
+    <p>Tap a number whose mines are all flagged to uncover the rest of its neighbours in one go.</p>
+    <p>Every board can be cleared by logic alone, so you never have to guess. Your first tap is always safe and opens up an area.</p>
+    <p>Easy is 9×9 with 10 mines, Medium 12×12 with 26, Hard 14×14 with 40, Expert 16×16 with 54.</p>
+  </details>
+</div>
+<dialog id="lost"><h2>Boom</h2><p>You hit a mine.</p><div class="b"><button id="lUndo" class="p">Undo that move</button><button id="lNew">New puzzle</button></div></dialog>
+<script>
+{
+/*GEN*/
+const MS_LEVEL = { easy: { W: 9, H: 9, M: 10 }, medium: { W: 12, H: 12, M: 26 }, hard: { W: 14, H: 14, M: 40 }, expert: { W: 16, H: 16, M: 54 } };
+const msNb = (W, H, i) => { const r = (i / W) | 0, c = i % W, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < H && cc < W) o.push(rr * W + cc); } return o; };
+// Logic-only solver: from the opened cells, can every safe cell be found without guessing?
+// Uses the basic count rules, the subset rule between overlapping clues, and the total mine count.
+function msLogic(W, H, mine, start, M) {
+  const n = W * H, num = mine.map((m, i) => m ? -1 : msNb(W, H, i).filter(j => mine[j]).length);
+  const open = new Uint8Array(n), flag = new Uint8Array(n);
+  const reveal = i => { const st = [i]; while (st.length) { const x = st.pop(); if (open[x] || flag[x]) continue; open[x] = 1; if (num[x] === 0) for (const y of msNb(W, H, x)) if (!open[y]) st.push(y); } };
+  reveal(start);
+  let progress = true;
+  while (progress) {
+    progress = false;
+    const cons = [];
+    for (let i = 0; i < n; i++) if (open[i] && num[i] > 0) {
+      const unk = msNb(W, H, i).filter(j => !open[j] && !flag[j]); if (!unk.length) continue;
+      const need = num[i] - msNb(W, H, i).filter(j => flag[j]).length;
+      if (need === 0) { unk.forEach(reveal); progress = true; }
+      else if (need === unk.length) { unk.forEach(j => flag[j] = 1); progress = true; }
+      else cons.push({ s: unk, need });
+    }
+    if (progress) continue;
+    // subset rule
+    for (const A of cons) { const sa = new Set(A.s);
+      for (const B of cons) { if (A === B || B.s.length <= A.s.length || !A.s.every(x => B.s.includes(x))) continue;
+        const rest = B.s.filter(x => !sa.has(x)), d = B.need - A.need;
+        if (d === 0) { rest.forEach(reveal); progress = true; } else if (d === rest.length) { rest.forEach(j => flag[j] = 1); progress = true; }
+        if (progress) break; }
+      if (progress) break; }
+    if (progress) continue;
+    // all mines found / only mines left
+    const left = M - flag.reduce((a, b) => a + b, 0), unknown = []; for (let i = 0; i < n; i++) if (!open[i] && !flag[i]) unknown.push(i);
+    if (unknown.length && left === 0) { unknown.forEach(reveal); progress = true; }
+    else if (unknown.length && left === unknown.length) { unknown.forEach(j => flag[j] = 1); progress = true; }
+  }
+  let opened = 0; for (let i = 0; i < n; i++) if (open[i]) opened++;
+  return { done: opened === n - M, open, flag };
+}
+// Place mines so the first tapped cell opens an area and the rest can be solved by logic.
+// When stuck, move a mine from the unsolved area somewhere else and try again.
+function msGenerate(level, start) {
+  const { W, H, M } = MS_LEVEL[level], n = W * H;
+  const safe = new Set([start, ...msNb(W, H, start)]);
+  for (let att = 1; att < 400; att++) {
+    const mine = new Array(n).fill(0);
+    for (const i of shuffle([...Array(n).keys()].filter(i => !safe.has(i))).slice(0, M)) mine[i] = 1;
+    for (let fix = 0; fix < 60; fix++) {
+      const r = msLogic(W, H, mine, start, M);
+      if (r.done) return { W, H, M, mine, attempts: att, fixes: fix };
+      // stuck: move one mine out of the unknown frontier to a random unknown cell away from it
+      const unk = [...Array(n).keys()].filter(i => !r.open[i] && !r.flag[i]);
+      const front = unk.filter(i => msNb(W, H, i).some(j => r.open[j]));
+      const from = shuffle(front.filter(i => mine[i]))[0];
+      const to = shuffle(unk.filter(i => !mine[i] && !safe.has(i) && !front.includes(i)))[0];
+      if (from === undefined || to === undefined) break;
+      mine[from] = 0; mine[to] = 1;
+    }
+  }
+  return null;
+}
+
+/*END*/
+const FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="2.2" height="18" rx="1" fill="currentColor"/><path d="M8 4l11 4.5L8 13z" fill="#d23c3c"/></svg>';
+const MINE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="1.6" fill="#fff"/></svg>';
+const $ = id => document.getElementById(id);
+const DB = store('minesweeper-v1');
+let S = null, hist = [], flagMode = false;
+const timer = makeTimer($('time'), () => (S && S.mine ? S : null), () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  const level = $('level').value, { W, H, M } = MS_LEVEL[level];
+  S = { level, W, H, M, mine: null, num: null, open: new Array(W * H).fill(0), flag: new Array(W * H).fill(0), secs: 0, done: false, lost: -1, hints: 0 };
+  hist = []; build(); render(); save(); timer.stop(); $('time').textContent = '0:00';
+  $('msg').textContent = 'Tap any cell to start.';
+}
+function build() {
+  const g = $('grid');
+  document.documentElement.style.setProperty('--n', S.W);
+  g.style.gridTemplateColumns = `repeat(${S.W},1fr)`; g.style.gridTemplateRows = `repeat(${S.H},1fr)`;
+  g.innerHTML = S.open.map((_, i) => `<div class="m" data-i="${i}"></div>`).join('');
+}
+function render(hintCell = -1) {
+  const lost = S.lost >= 0;
+  document.querySelectorAll('#grid .m').forEach(el => {
+    const i = +el.dataset.i, o = S.open[i];
+    let cls = 'm', h = '';
+    if (o) { cls += ' o'; const n = S.num[i]; if (n > 0) { cls += ' n' + n; h = n; } }
+    else if (lost && S.mine[i]) { cls += ' o'; h = MINE; if (i === S.lost) cls += ' boom'; }
+    else if (S.flag[i]) { h = FLAG; if ((lost || S.done) && !S.mine[i]) cls += ' wrongf'; }
+    if (i === hintCell) cls += ' hint';
+    el.className = cls; el.innerHTML = h;
+  });
+  const left = S.M - S.flag.reduce((a, b) => a + b, 0); $('count').textContent = `${left} mine${left === 1 ? '' : 's'} left`;
+  $('flags').textContent = flagMode ? 'Flag mode on' : 'Hold a cell to flag it';
+  $('flag').classList.toggle('on', flagMode);
+  $('undo').disabled = !hist.length || S.done;
+}
+// uncover; returns list of cells changed (for undo)
+function uncover(i, changed) {
+  if (S.open[i] || S.flag[i]) return;
+  if (S.mine[i]) { S.lost = i; return; }
+  const st = [i];
+  while (st.length) { const x = st.pop(); if (S.open[x] || S.flag[x]) continue; S.open[x] = 1; changed.push(['o', x]);
+    if (S.num[x] === 0) for (const y of msNb(S.W, S.H, x)) if (!S.open[y] && !S.flag[y]) st.push(y); }
+}
+function finishMove(changed) {
+  if (changed.length || S.lost >= 0) hist.push(changed);
+  if (S.lost >= 0) { timer.stop(); render(); save(); setTimeout(() => { try { $('lost').showModal(); } catch (e) { $('lost').setAttribute('open', ''); } }, 300); return; }
+  const left = S.open.reduce((a, b, i) => a + (!b && !S.mine[i] ? 1 : 0), 0);
+  if (!left) {
+    S.done = true; S.mine.forEach((m, i) => { if (m) S.flag[i] = 1; }); timer.stop(); render(); save();
+    showWin('Cleared', winText(S), newGame); return;
+  }
+  render(); save();
+}
+function tap(i) {
+  if (S.done || S.lost >= 0) return;
+  if (!S.mine) { // first tap makes the board
+    $('msg').textContent = 'Generating…';
+    const g = msGenerate(S.level, i);
+    S.mine = g.mine; S.num = g.mine.map((m, j) => m ? -1 : msNb(S.W, S.H, j).filter(k => g.mine[k]).length);
+    $('msg').textContent = ''; timer.start();
+  }
+  const changed = [];
+  if (flagMode && !S.open[i]) { S.flag[i] ^= 1; changed.push(['f', i]); finishMove(changed); return; }
+  if (S.open[i]) { // chord
+    const nb = msNb(S.W, S.H, i), f = nb.filter(j => S.flag[j]).length;
+    if (S.num[i] > 0 && f === S.num[i]) for (const j of nb) { uncover(j, changed); if (S.lost >= 0) break; }
+  } else uncover(i, changed);
+  finishMove(changed);
+}
+function toggleFlag(i) {
+  if (S.done || S.lost >= 0 || !S.mine || S.open[i]) return;
+  S.flag[i] ^= 1; finishMove([['f', i]]);
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+function undo() {
+  if (!hist.length || S.done) return;
+  for (const [t, i] of hist.pop().reverse()) { if (t === 'o') S.open[i] = 0; else S.flag[i] ^= 1; }
+  if (S.lost >= 0) { S.lost = -1; timer.start(); }
+  render(); save();
+}
+
+// tap to uncover, press and hold to flag
+let press = null;
+const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest('#grid .m'); return c ? +c.dataset.i : -1; };
+$('grid').addEventListener('contextmenu', e => e.preventDefault());
+$('grid').addEventListener('pointerdown', e => {
+  const i = cellAt(e); if (i < 0) return; e.preventDefault();
+  press = { i, x: e.clientX, y: e.clientY, long: false };
+  press.t = setTimeout(() => { if (press) { press.long = true; toggleFlag(press.i); } }, 380);
+});
+addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) { clearTimeout(press.t); press = null; } });
+addEventListener('pointerup', e => { if (!press) return; const p = press; press = null; clearTimeout(p.t); if (!p.long) tap(p.i); });
+addEventListener('pointercancel', () => { if (press) clearTimeout(press.t); press = null; });
+
+$('undo').onclick = undo;
+$('flag').onclick = () => { flagMode = !flagMode; render(); };
+$('hint').onclick = () => {
+  if (S.done || S.lost >= 0) return;
+  if (!S.mine) { $('msg').textContent = 'Tap any cell to start.'; return; }
+  const wrong = S.flag.map((f, i) => i).filter(i => S.flag[i] && !S.mine[i]);
+  S.hints++;
+  if (wrong.length) { finishMove(wrong.map(i => (S.flag[i] = 0, ['f', i]))); $('msg').textContent = 'Removed flags that were wrong.'; return; }
+  // a safe covered cell next to the uncovered area
+  const n = S.W * S.H, cand = [...Array(n).keys()].filter(i => !S.open[i] && !S.mine[i] && !S.flag[i] && msNb(S.W, S.H, i).some(j => S.open[j]));
+  if (!cand.length) return;
+  const i = cand[rnd(cand.length)], ch = []; uncover(i, ch); finishMove(ch); render(i);
+  $('msg').textContent = 'Uncovered a safe cell.';
+};
+$('lUndo').onclick = () => { try { $('lost').close(); } catch (e) {} $('lost').removeAttribute('open'); undo(); $('msg').textContent = 'Move undone.'; };
+$('lNew').onclick = () => { try { $('lost').close(); } catch (e) {} $('lost').removeAttribute('open'); newGame(); };
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) {
+  S = d.S; hist = d.hist || []; $('level').value = S.level; build(); render();
+  if (S.mine && S.lost < 0) timer.start(); else timer.show();
+  if (S.lost >= 0) setTimeout(() => { try { $('lost').showModal(); } catch (e) { $('lost').setAttribute('open', ''); } }, 300);
+} else newGame();
+}
+</script>
+</body>
+</html>
