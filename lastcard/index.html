@@ -112,15 +112,30 @@ details p{margin:6px 0}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 #discard .card{animation:pop .2s ease-out}
 </style>
+<style>
+:root{--p:#e8407f;--t:#0fa89a;--o:#f2711c;--u:#7c3aed}
+.card.dk{border-color:#111}
+.card .big.xs{font-size:calc(var(--cw)*.3)}
+.card .wheel.dk{background:conic-gradient(var(--p) 0 25%,var(--t) 0 50%,var(--o) 0 75%,var(--u) 0);border-color:#111}
+.pl .other{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px;max-width:120px}
+.pl .other i{width:8px;height:11px;border-radius:2px;background:var(--cc);border:1px solid rgb(255 255 255 / .5)}
+.pl.out{opacity:.45}.pl.out .ct b{color:#fca5a5}
+#sideTag{font-size:12px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:#fff;color:#14532d}
+#sideTag.dk{background:#111;color:#fff}
+#modeInfo{font-size:13px;color:var(--muted);line-height:1.4}
+#swap .who{display:flex;flex-direction:column;gap:8px;width:min(100%,320px)}
+#swap .who button{min-height:52px;background:rgb(255 255 255 / .16);font-size:17px;font-weight:600}
+.tog.off{opacity:.55}
+</style>
 </head>
 <body>
 <div id="app">
-  <header><h1>Last Card</h1><div style="display:flex;gap:6px"><button class="btn" id="scoreBtn">Scores</button><button class="btn" id="newBtn">New game</button></div></header>
+  <header><h1>Last Card</h1><div style="display:flex;gap:6px;align-items:center"><button class="btn" id="scoreBtn">Scores</button><button class="btn" id="newBtn">New game</button></div></header>
   <div id="players"></div>
   <div id="table">
     <div class="pile"><button id="drawPile" aria-label="Draw a card" style="background:none;padding:0"><div class="card back"></div></button><span id="deckCt"></span></div>
     <div class="pile"><div id="discard"></div><span>Discard</span></div>
-    <div id="dirInfo"><div id="colourDot"></div><span id="colourName"></span><span id="dirArrow"></span></div>
+    <div id="dirInfo"><span id="sideTag" hidden></span><div id="colourDot"></div><span id="colourName"></span><span id="dirArrow"></span></div>
   </div>
   <div id="log"></div>
   <div id="handWrap">
@@ -129,28 +144,30 @@ details p{margin:6px 0}
     <div class="acts"><button class="btn" id="drawBtn">Draw</button><button class="btn" id="lastBtn">Last card!</button><button class="btn" id="keepBtn" hidden>Keep it</button></div>
   </div>
   <details><summary>Rules</summary>
-    <p>Match the top card by colour, number or symbol, or play a wild. If you can't (or don't want to) play, draw a card. If the card you draw can be played, you may play it straight away or keep it.</p>
-    <p><b>Skip</b> (⊘): the next player misses a turn. <b>Reverse</b> (⇄): play changes direction; with two players it acts as a skip. <b>+2</b>: the next player picks up two and misses a turn. <b>Wild</b>: choose the colour. <b>Wild +4</b>: choose the colour; the next player picks up four and misses a turn.</p>
-    <p><b>Last card!</b> Tap it before you play your second-to-last card. If you forget, you pick up two as a penalty (you can switch this off).</p>
-    <p>The first player to get rid of all their cards wins the round. In "Play to 500" they score the points left in everyone else's hands: number cards face value, Skip, Reverse and +2 20 each, wilds 50.</p>
-    <p>Between turns the screen hides your cards. Pass the phone to the player named and let them tap to see their hand.</p>
+    <p><b>All modes:</b> match the top card by colour, number or symbol, or play a wild. If you can't play, draw. Between turns the screen hides your cards; pass the phone to the player named. Tap <b>Last card!</b> before playing your second-to-last card, or pick up two (you can switch this penalty off).</p>
+    <p><b>Classic:</b> 108 cards. Skip (⊘) makes the next player miss a turn. Reverse (⇄) changes direction; with two players it acts as a skip. +2 and Wild +4 make the next player pick up and miss a turn. Wilds let you choose the colour. Points: numbers face value, actions 20, wilds 50; first to 500.</p>
+    <p><b>Flip:</b> every card has a light side and a dark side. Play starts on the light side (red, yellow, green, blue). A <b>Flip</b> card (⇅) turns everything over: the discard pile, the draw pile and every hand. The dark side (pink, teal, orange, purple) is harsher: Draw Five, Skip Everyone (⊘⊘: you go again) and Wild Draw Colour (+?: the next player draws until they get the colour you chose). On the light side there's Draw One and Wild +2. The little chips under each opponent's name show the other side of their cards, just as you'd see across a real table. Points depend on the side showing when the round ends; first to 500.</p>
+    <p><b>No Mercy:</b> 168 cards. Stacking is always on: answer a draw card with one of equal or higher value (+2, +4, +6, +10) and the total passes on. If you can't play you must keep drawing until you can, then play it. <b>Skip Everyone</b> gives you another turn. <b>Discard All</b> (ALL) dumps every card of its colour from your hand. <b>Wild Reverse +4</b> reverses play and the next player in the new direction picks up four. <b>Colour Roulette</b> (?) makes the next player name a colour and turn cards over until it appears, keeping them all. Playing a <b>0</b> passes every hand on in the direction of play; playing a <b>7</b> swaps your hand with a player you choose. <b>Mercy rule:</b> anyone with 25 or more cards is knocked out. Win by going out or being the last player left. Points: numbers face value, coloured actions 20, wilds 50, plus 250 for each player knocked out; first to 1000.</p>
   </details>
 </div>
 
-<!-- pass the phone -->
 <div class="ov" id="pass" hidden>
   <p id="passSub">Pass the phone to</p>
   <h2 id="passName"></h2>
   <div class="recap" id="recap"></div>
   <button class="btn p" id="showBtn"></button>
 </div>
-<!-- colour picker -->
 <div class="ov" id="pick" hidden>
-  <h2>Choose a colour</h2>
-  <div class="cols"><button data-c="r" style="background:var(--r)">Red</button><button data-c="y" style="background:var(--y)">Yellow</button><button data-c="g" style="background:var(--g)">Green</button><button data-c="b" style="background:var(--b)">Blue</button></div>
+  <h2 id="pickTitle">Choose a colour</h2>
+  <p id="pickSub"></p>
+  <div class="cols" id="pickCols"></div>
   <button class="btn" id="pickCancel">Cancel</button>
 </div>
-<!-- round / game over -->
+<div class="ov" id="swap" hidden>
+  <h2>Swap hands with…</h2>
+  <p>You played a 7. Choose who to swap your hand with.</p>
+  <div class="who" id="swapWho"></div>
+</div>
 <div class="ov" id="over" hidden>
   <h2 id="overTitle"></h2>
   <p id="overText"></p>
@@ -160,20 +177,19 @@ details p{margin:6px 0}
   <button class="btn" id="closeOver" hidden>Back to game</button>
 </div>
 
-<!-- setup -->
 <div id="setup" hidden><div class="in">
   <h2>New game</h2>
+  <div class="box"><span>Game mode</span><div class="seg" id="gmode"><button data-v="classic">Classic</button><button data-v="flip">Flip</button><button data-v="nomercy">No Mercy</button></div><div id="modeInfo"></div></div>
   <div class="box"><span>Players</span><div class="seg" id="nPl"></div><div id="names"></div><small style="color:var(--muted);font-size:13px">Sit in this order around the table. Tap a name to change it.</small></div>
-  <div class="box"><span>Game length</span><div class="seg" id="mode"><button data-v="round">One round</button><button data-v="500">Play to 500</button></div></div>
+  <div class="box"><span>Game length</span><div class="seg" id="mode"><button data-v="round">One round</button><button data-v="500" id="targetBtn">Play to 500</button></div></div>
   <div class="box"><span>House rules</span>
-    <label class="tog"><input type="checkbox" id="optStack"><span>Stack +2 and +4<small>Pass a +2 or +4 on by playing another one; the next player picks up the total.</small></span></label>
+    <label class="tog" id="togStack"><input type="checkbox" id="optStack"><span>Stack draw cards<small id="stackSmall">Pass a +2 or +4 on by playing another draw card of equal or higher value; the next player picks up the total.</small></span></label>
     <label class="tog"><input type="checkbox" id="optPen"><span>Last card penalty<small>Pick up two if you don't tap "Last card!" in time.</small></span></label>
-    <label class="tog"><input type="checkbox" id="optDraw"><span>Keep drawing until you can play<small>Instead of drawing just one card.</small></span></label>
+    <label class="tog" id="togDraw"><input type="checkbox" id="optDraw"><span>Keep drawing until you can play<small id="drawSmall">Instead of drawing just one card.</small></span></label>
   </div>
   <button class="btn p" id="startBtn" style="min-height:56px;font-size:18px">Deal</button>
   <button class="btn" id="cancelSetup">Cancel</button>
 </div></div>
-
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -183,150 +199,279 @@ const KEY = 'lastcard-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const COL = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' };
-const LABEL = { skip: '⊘', rev: '⇄', d2: '+2', wild: '', w4: '+4' };
-const NAME = { skip: 'Skip', rev: 'Reverse', d2: '+2', wild: 'Wild', w4: 'Wild +4' };
-const cardName = c => c.c === 'w' ? NAME[c.v] : `${COL[c.c]} ${NAME[c.v] || c.v}`;
-const points = c => /^\d$/.test(c.v) ? +c.v : c.c === 'w' ? 50 : 20;
+
+const COL = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue', p: 'Pink', t: 'Teal', o: 'Orange', u: 'Purple' };
+const PAL = { L: ['r', 'y', 'g', 'b'], D: ['p', 't', 'o', 'u'] };
+const NAME = { skip: 'Skip', rev: 'Reverse', d1: 'Draw One', d2: '+2', d4: '+4', d5: 'Draw Five', flip: 'Flip', skipall: 'Skip Everyone', discard: 'Discard All',
+  wild: 'Wild', w4: 'Wild +4', wd2: 'Wild +2', wdc: 'Wild Draw Colour', wrd4: 'Wild Reverse +4', wd6: 'Wild +6', wd10: 'Wild +10', roulette: 'Colour Roulette' };
+const LABEL = { skip: '⊘', rev: '⇄', d1: '+1', d2: '+2', d4: '+4', d5: '+5', flip: '⇅', skipall: '⊘⊘', discard: 'ALL',
+  wild: '', w4: '+4', wd2: '+2', wdc: '+?', wrd4: '⇄4', wd6: '+6', wd10: '+10', roulette: '?' };
+const DRAWV = { d1: 1, d2: 2, d4: 4, d5: 5, w4: 4, wd2: 2, wrd4: 4, wd6: 6, wd10: 10 };
+const WILDS = new Set(['wild', 'w4', 'wd2', 'wdc', 'wrd4', 'wd6', 'wd10', 'roulette']);
+const MODES = {
+  classic: { name: 'Classic', target: 500, info: 'The standard 108-card game.' },
+  flip: { name: 'Flip', target: 500, info: 'Two-sided cards. Flip cards turn everything over to a harsher dark side with Draw Five, Skip Everyone and Wild Draw Colour.' },
+  nomercy: { name: 'No Mercy', target: 1000, info: '168 brutal cards: +6, +10, Discard All, Colour Roulette. Stacking and draw-until-you-play are always on, 0s pass hands, 7s swap, and 25 cards knocks you out.' },
+};
 
 let S = load();
+if (S && S.opts && !S.opts.game) S.opts.game = 'classic';
+if (S && !S.side) S.side = 'L';
 let setupDraft = null;
 
-function newDeck() {
-  const d = []; let id = 0;
-  for (const c of 'rygb') {
-    d.push({ id: id++, c, v: '0' });
-    for (let k = 0; k < 2; k++) { for (let n = 1; n <= 9; n++) d.push({ id: id++, c, v: String(n) }); for (const v of ['skip', 'rev', 'd2']) d.push({ id: id++, c, v }); }
+/* ---------- decks ---------- */
+function newDeck(game) {
+  let id = 0; const d = [];
+  const add = (arr, c, v, n = 1) => { for (let k = 0; k < n; k++) arr.push({ c, v }); };
+  if (game === 'flip') {
+    const L = [], D = [];
+    for (const c of PAL.L) { for (let n = 1; n <= 9; n++) add(L, c, String(n), 2); for (const v of ['d1', 'rev', 'skip', 'flip']) add(L, c, v, 2); }
+    add(L, 'w', 'wild', 4); add(L, 'w', 'wd2', 4);
+    for (const c of PAL.D) { for (let n = 1; n <= 9; n++) add(D, c, String(n), 2); for (const v of ['d5', 'rev', 'skipall', 'flip']) add(D, c, v, 2); }
+    add(D, 'w', 'wild', 4); add(D, 'w', 'wdc', 4);
+    shuffle(D);
+    return shuffle(L.map((f, k) => ({ id: id++, L: f, D: D[k] })));
   }
-  for (let k = 0; k < 4; k++) { d.push({ id: id++, c: 'w', v: 'wild' }); d.push({ id: id++, c: 'w', v: 'w4' }); }
-  return shuffle(d);
+  const a = [];
+  if (game === 'nomercy') {
+    for (const c of PAL.L) {
+      for (let n = 0; n <= 9; n++) add(a, c, String(n), 2);
+      add(a, c, 'skip', 3); add(a, c, 'rev', 3); add(a, c, 'd2', 3); add(a, c, 'd4', 2); add(a, c, 'discard', 3); add(a, c, 'skipall', 2);
+    }
+    add(a, 'w', 'wrd4', 8); add(a, 'w', 'wd6', 4); add(a, 'w', 'wd10', 4); add(a, 'w', 'roulette', 8);
+  } else {
+    for (const c of PAL.L) { add(a, c, '0'); for (let n = 1; n <= 9; n++) add(a, c, String(n), 2); for (const v of ['skip', 'rev', 'd2']) add(a, c, v, 2); }
+    add(a, 'w', 'wild', 4); add(a, 'w', 'w4', 4);
+  }
+  return shuffle(a.map(f => ({ id: id++, ...f })));
 }
-function cardHTML(c) {
-  const cls = 'card' + (c.c === 'y' ? ' y' : ''), col = `--cc:var(--${c.c})`;
-  if (c.c === 'w') return `<div class="${cls}" style="${col}" data-id="${c.id}"><div class="wheel">${c.v === 'w4' ? '<span class="big">+4</span>' : ''}</div><span class="tl">${c.v === 'w4' ? '+4' : 'W'}</span><span class="br">${c.v === 'w4' ? '+4' : 'W'}</span></div>`;
-  const t = LABEL[c.v] ?? c.v, small = c.v === 'd2' ? ' s' : '';
-  return `<div class="${cls}" style="${col}" data-id="${c.id}"><span class="big${small}">${t}</span><span class="tl">${t}</span><span class="br">${t}</span></div>`;
+const isFlip = () => S.opts.game === 'flip';
+const NM = () => S.opts.game === 'nomercy';
+const F = card => isFlip() ? card[S.side] : card;            // the face that's showing
+const otherF = card => card[S.side === 'L' ? 'D' : 'L'];
+const cardName = card => { const f = F(card); return f.c === 'w' ? NAME[f.v] : `${COL[f.c]} ${NAME[f.v] || f.v}`; };
+const stackOn = () => NM() || S.opts.stack;
+const drawUntil = () => NM() || S.opts.drawUntil;
+function points(card) {
+  const v = F(card).v;
+  if (/^\d$/.test(v)) return +v;
+  if (isFlip()) return { d1: 10, d5: 20, rev: 20, skip: 20, flip: 20, skipall: 30, wild: 40, wd2: 50, wdc: 60 }[v] || 20;
+  return WILDS.has(v) ? 50 : 20;
+}
+function cardHTML(card) {
+  const f = F(card), dk = isFlip() && S.side === 'D' ? ' dk' : '';
+  const cls = 'card' + (f.c === 'y' ? ' y' : '') + dk, col = `--cc:var(--${f.c})`;
+  const t = LABEL[f.v] ?? f.v, size = t.length >= 3 ? ' xs' : t.length === 2 && !/^\+\d$/.test(t) ? ' s' : f.v === 'd2' ? ' s' : '';
+  if (f.c === 'w') return `<div class="${cls}" style="${col}" data-id="${card.id}"><div class="wheel${dk}">${t ? `<span class="big${t.length > 2 ? ' xs' : ''}">${t}</span>` : ''}</div><span class="tl">${t || 'W'}</span><span class="br">${t || 'W'}</span></div>`;
+  return `<div class="${cls}" style="${col}" data-id="${card.id}"><span class="big${size}">${t}</span><span class="tl">${t}</span><span class="br">${t}</span></div>`;
 }
 
-/* ---------- game flow ---------- */
+/* ---------- table helpers ---------- */
 const P = () => S.players[S.cur];
-const nextIdx = (from = S.cur, steps = 1) => ((from + S.dir * steps) % S.players.length + S.players.length) % S.players.length;
+const alive = () => S.players.filter(p => !p.out);
+function nextIdx(from = S.cur, steps = 1) {
+  const n = S.players.length; let i = from;
+  for (let s = 0; s < steps; s++) { let guard = 0; do { i = ((i + S.dir) % n + n) % n; } while (S.players[i].out && ++guard < n); }
+  return i;
+}
 const top = () => S.discard[S.discard.length - 1];
 function drawOne(p) {
-  if (!S.deck.length) { // reshuffle the discard pile, keeping the top card
-    const t = S.discard.pop(); S.deck = shuffle(S.discard); S.discard = [t];
+  if (!S.deck.length) {
+    const t = S.discard.pop(); S.deck = shuffle(S.discard.concat(S.grave || [])); S.discard = [t]; S.grave = [];
     if (S.deck.length) say('The draw pile ran out, so the discard pile was shuffled in.');
   }
   const c = S.deck.pop(); if (c) p.hand.push(c); return c;
 }
-function say(t) { S.log.push({ t, turn: S.turnNo }); if (S.log.length > 60) S.log.shift(); }
-function playable(c) {
-  const t = top();
-  if (S.pending > 0) return S.opts.stack && (c.v === 'w4' || (c.v === 'd2' && t.v === 'd2'));
-  return c.c === 'w' || c.c === S.colour || c.v === t.v;
+function say(t) { S.log.push({ t, turn: S.turnNo }); if (S.log.length > 80) S.log.shift(); }
+function playable(card) {
+  const f = F(card), t = F(top());
+  if (S.roulette) return false;
+  if (S.pending > 0) { const v = DRAWV[f.v]; return stackOn() && !!v && v >= S.pendingMin; }
+  return f.c === 'w' || f.c === S.colour || f.v === t.v;
+}
+// Mercy rule. Returns true if the round ended.
+function mercy(p) {
+  if (!NM() || p.out || p.hand.length < 25) return false;
+  p.out = true; S.grave = (S.grave || []).concat(p.hand); p.hand = []; S.knocked = (S.knocked || 0) + 1;
+  say(`${p.name} has 25 or more cards and is knocked out!`);
+  if (alive().length === 1) { roundOver(alive()[0]); return true; }
+  return false;
 }
 
+/* ---------- rounds ---------- */
 function startRound() {
   const n = S.players.length;
-  S.deck = newDeck(); S.discard = []; S.dir = 1; S.pending = 0; S.log = []; S.turnNo = 0;
-  for (const p of S.players) { p.hand = []; for (let k = 0; k < 7; k++) p.hand.push(S.deck.pop()); }
-  // turn over a starting card that isn't a wild
-  let c; while ((c = S.deck.pop()).c === 'w') S.deck.unshift(c);
-  S.discard.push(c); S.colour = c.c;
+  S.deck = newDeck(S.opts.game); S.discard = []; S.grave = []; S.dir = 1; S.pending = 0; S.pendingMin = 0; S.roulette = false; S.await = null;
+  S.log = []; S.turnNo = 0; S.side = 'L'; S.knocked = 0;
+  for (const p of S.players) { p.out = false; p.hand = []; for (let k = 0; k < 7; k++) p.hand.push(S.deck.pop()); }
+  // turn over a starting card: no wilds, no flips; in No Mercy, no action cards at all
+  let c, guard = 0;
+  while (guard++ < 200) { c = S.deck.pop(); const f = F(c); if (f.c === 'w' || f.v === 'flip' || (NM() && !/^\d$/.test(f.v))) { S.deck.unshift(c); continue; } break; }
+  S.discard.push(c); S.colour = F(c).c;
   S.cur = S.round % n;
-  say(`Round ${S.round + 1}. The first card is ${cardName(c)}.`);
-  if (c.v === 'skip') { say(`${P().name} is skipped.`); S.cur = nextIdx(); }
-  else if (c.v === 'rev') { S.dir = -1; if (n === 2) { say(`${P().name} is skipped.`); S.cur = nextIdx(); } else say('Play goes the other way round.'); }
-  else if (c.v === 'd2') { const p = P(); drawOne(p); drawOne(p); say(`${p.name} picks up 2 and misses a turn.`); S.cur = nextIdx(); }
+  say(`Round ${S.round + 1} (${MODES[S.opts.game].name}). The first card is ${cardName(c)}.`);
+  const v = F(c).v;
+  if (v === 'skip') { say(`${P().name} is skipped.`); S.cur = nextIdx(); }
+  else if (v === 'rev') { S.dir = -1; if (n === 2) { say(`${P().name} is skipped.`); S.cur = nextIdx(); } else say('Play goes the other way round.'); }
+  else if (DRAWV[v]) { const p = P(); for (let k = 0; k < DRAWV[v]; k++) drawOne(p); say(`${p.name} picks up ${DRAWV[v]} and misses a turn.`); S.cur = nextIdx(); }
+  else if (v === 'skipall') { say('Skip Everyone to start: the first player goes as normal.'); }
   S.phase = 'pass'; S.drawn = null; S.called = false; S.passFrom = -1;
   save(); render();
 }
-function endTurn(skipNext = false) {
+// steps: 0 = same player again, 1 = next player, 2 = next player misses a turn
+function endTurn(steps = 1) {
+  if (S.phase === 'over') return;
   S.drawn = null; S.called = false; S.turnNo++;
-  S.passFrom = S.cur;
-  S.cur = nextIdx(S.cur, skipNext ? 2 : 1);
-  S.phase = 'pass'; save(); render();
-}
-function play(card, colour) {
-  const p = P(), n = S.players.length;
-  p.hand = p.hand.filter(c => c.id !== card.id);
-  S.discard.push(card); S.colour = card.c === 'w' ? colour : card.c;
-  say(`${p.name} played ${cardName(card)}${card.c === 'w' ? ` and chose ${COL[colour].toLowerCase()}` : ''}.`);
-  if (p.hand.length === 1 && S.opts.pen && !S.called) { drawOne(p); drawOne(p); say(`${p.name} forgot to call "Last card!" and picks up 2.`); }
-  else if (p.hand.length === 1) say(`${p.name} is on their last card!`);
-  const victim = S.players[nextIdx()];
-  let skip = false;
-  if (card.v === 'skip' || (card.v === 'rev' && n === 2)) { skip = true; if (card.v === 'skip' || n === 2) say(`${victim.name} misses a turn.`); }
-  if (card.v === 'rev') { S.dir *= -1; if (n > 2) say('Play changes direction.'); }
-  if (card.v === 'd2' || card.v === 'w4') {
-    const amt = card.v === 'd2' ? 2 : 4;
-    if (S.opts.stack) { S.pending += amt; say(`${victim.name} must pick up ${S.pending} unless they can stack another.`); }
-    else { for (let k = 0; k < amt; k++) drawOne(victim); say(`${victim.name} picks up ${amt} and misses a turn.`); skip = true; }
-  }
-  if (!p.hand.length) {
-    // in stacking mode the next player still picks up what's owed
-    if (S.pending) { for (let k = 0; k < S.pending; k++) drawOne(victim); S.pending = 0; }
-    return roundOver(p);
-  }
-  endTurn(skip);
+  const nxt = steps === 0 ? S.cur : nextIdx(S.cur, steps);
+  if (nxt === S.cur && !P().out) { S.phase = 'turn'; say(`${P().name} goes again.`); save(); render(); return; }
+  S.passFrom = S.cur; S.cur = nxt; S.phase = 'pass'; save(); render();
 }
 function roundOver(w) {
-  const gained = S.players.reduce((s, p) => s + p.hand.reduce((a, c) => a + points(c), 0), 0);
+  const gained = S.players.reduce((s, p) => s + (p.out ? 0 : p.hand.reduce((a, c) => a + points(c), 0)), 0) + (NM() ? 250 * (S.knocked || 0) : 0);
   w.score += gained; w.wins = (w.wins || 0) + 1; S.phase = 'over';
-  S.result = { winner: w.name, gained };
+  S.result = { winner: w.name, gained, knocked: S.knocked || 0 };
   save(); render();
+}
+function flipAll() {
+  S.side = S.side === 'L' ? 'D' : 'L';
+  S.discard.reverse(); S.deck.reverse();
+  say(`Everything flips to the ${S.side === 'D' ? 'dark' : 'light'} side! The top card is now ${cardName(top())}.`);
+}
+
+/* ---------- playing a card ---------- */
+function play(card, colour) {
+  const p = P(), f = F(card);
+  p.hand = p.hand.filter(c => c.id !== card.id);
+  S.discard.push(card);
+  if (f.v !== 'roulette') S.colour = f.c === 'w' ? colour : f.c;
+  say(`${p.name} played ${cardName(card)}${f.c === 'w' && f.v !== 'roulette' ? ` and chose ${COL[colour].toLowerCase()}` : ''}.`);
+  if (f.v === 'discard') {
+    const same = p.hand.filter(c => F(c).c === f.c);
+    if (same.length) { p.hand = p.hand.filter(c => F(c).c !== f.c); S.discard.splice(S.discard.length - 1, 0, ...same); say(`${p.name} also discarded ${same.length} more ${COL[f.c].toLowerCase()} card${same.length > 1 ? 's' : ''}.`); }
+  }
+  if (p.hand.length === 1 && S.opts.pen && !S.called) { drawOne(p); drawOne(p); say(`${p.name} forgot to call "Last card!" and picks up 2.`); }
+  else if (p.hand.length === 1) say(`${p.name} is on their last card!`);
+
+  if (!p.hand.length) {
+    // whoever is owed cards still picks them up (matters for points)
+    const victim = S.players[nextIdx(S.cur, 1)];
+    const owed = (S.pending || 0) + (DRAWV[f.v] || 0);
+    if (owed && victim !== p) for (let k = 0; k < owed; k++) drawOne(victim);
+    S.pending = 0;
+    return roundOver(p);
+  }
+
+  let steps = 1;
+  const two = alive().length === 2;
+  if (f.v === 'skip') { steps = 2; say(`${S.players[nextIdx()].name} misses a turn.`); }
+  if (f.v === 'skipall') { steps = 0; say('Everyone else is skipped.'); }
+  if (f.v === 'rev') { if (two) { steps = 2; say(`${S.players[nextIdx()].name} misses a turn.`); } else { S.dir *= -1; say('Play changes direction.'); } }
+  if (f.v === 'wrd4') { S.dir *= -1; if (!two) say('Play changes direction.'); }
+  if (DRAWV[f.v]) {
+    const amt = DRAWV[f.v], victim = S.players[nextIdx()];
+    if (stackOn()) { S.pending += amt; S.pendingMin = amt; say(`${victim.name} must pick up ${S.pending} unless they can stack a +${amt} or higher.`); }
+    else { for (let k = 0; k < amt; k++) drawOne(victim); say(`${victim.name} picks up ${amt} and misses a turn.`); steps = 2; if (mercy(victim)) return; if (victim.out) steps = 1; }
+  }
+  if (f.v === 'wdc') {
+    const victim = S.players[nextIdx()]; let n = 0, c;
+    do { c = drawOne(victim); n++; } while (c && F(c).c !== colour && n < 120);
+    say(`${victim.name} drew ${n} card${n > 1 ? 's' : ''} to find a ${COL[colour].toLowerCase()} and misses a turn.`); steps = 2;
+    if (mercy(victim)) return; if (victim.out) steps = 1;
+  }
+  if (f.v === 'roulette') { S.roulette = true; say(`${S.players[nextIdx()].name} must spin the Colour Roulette.`); }
+  if (NM() && f.v === '0') {
+    const order = []; let i = S.cur; do { order.push(i); i = nextIdx(i, 1); } while (i !== S.cur);
+    const hands = order.map(k => S.players[k].hand);
+    order.forEach((k, j) => { S.players[order[(j + 1) % order.length]].hand = hands[j]; });
+    say('Everyone passes their hand on in the direction of play!');
+  }
+  if (NM() && f.v === '7' && alive().length > 1) { S.await = { type: 'swap', steps }; save(); render(); return; }
+  if (f.v === 'flip') {
+    flipAll();
+    const t = F(top());
+    if (t.c === 'w') { S.await = { type: 'flipColour', steps }; save(); render(); return; }
+    S.colour = t.c;
+  }
+  endTurn(steps);
 }
 
 /* ---------- player actions ---------- */
 let wildWait = null;
 function tapCard(id) {
-  if (S.phase !== 'turn') return;
+  if (S.phase !== 'turn' || S.await || S.roulette) return;
   const c = P().hand.find(x => x.id === id); if (!c) return;
-  if (S.drawn !== null && c.id !== S.drawn) { flash('You can only play the card you just drew, or keep it.'); return; }
-  if (!playable(c)) { flash(S.pending ? `You can't play that. Stack a ${top().v === 'w4' ? '+4' : '+2 or +4'} or pick up ${S.pending}.` : `That doesn't match. Play ${COL[S.colour].toLowerCase()}, a ${NAME[top().v] || top().v}, or a wild.`); return; }
-  if (c.c === 'w') { wildWait = c; $('pick').hidden = false; return; }
+  if (S.drawn !== null && c.id !== S.drawn) { flash(NM() ? 'You have to play the card you just drew.' : 'You can only play the card you just drew, or keep it.'); return; }
+  if (!playable(c)) {
+    flash(S.pending ? `Stack a +${S.pendingMin} or higher, or pick up ${S.pending}.` : `That doesn't match. Play ${COL[S.colour].toLowerCase()}, a ${NAME[F(top()).v] || F(top()).v}, or a wild.`); return;
+  }
+  const f = F(c);
+  if (f.c === 'w' && f.v !== 'roulette') { wildWait = c; openPicker('wild'); return; }
   play(c);
 }
 function draw() {
-  if (S.phase !== 'turn' || S.drawn !== null) return;
+  if (S.phase !== 'turn' || S.drawn !== null || S.await || S.roulette) return;
   const p = P();
-  if (S.pending) { const n = S.pending; for (let k = 0; k < n; k++) drawOne(p); S.pending = 0; say(`${p.name} picked up ${n} and misses their turn.`); endTurn(); return; }
+  if (S.pending) {
+    const n = S.pending; for (let k = 0; k < n; k++) drawOne(p); S.pending = 0; S.pendingMin = 0;
+    say(`${p.name} picked up ${n} and misses their turn.`);
+    if (mercy(p)) return; endTurn(1); return;
+  }
   let c, count = 0;
-  do { c = drawOne(p); count++; } while (c && S.opts.drawUntil && !playable(c) && count < 60);
-  if (!c) { say(`${p.name} couldn't draw: no cards left.`); endTurn(); return; }
+  do { c = drawOne(p); count++; } while (c && drawUntil() && !playable(c) && count < 120);
+  if (mercy(p)) return;
+  if (p.out) { endTurn(1); return; }
+  if (!c) { say(`${p.name} couldn't draw: no cards left.`); endTurn(1); return; }
   if (playable(c)) {
     S.drawn = c.id; say(`${p.name} drew ${count > 1 ? count + ' cards' : 'a card'}.`); save(); render();
-    flash(`You drew ${cardName(c)}${count > 1 ? ` (after ${count} cards)` : ''}. Play it or keep it.`, true);
-  } else { say(`${p.name} drew a card and couldn't play.`); endTurn(); }
+    flash(`You drew ${cardName(c)}${count > 1 ? ` (after ${count} cards)` : ''}. ${NM() ? 'Play it.' : 'Play it or keep it.'}`, true);
+  } else { say(`${p.name} drew a card and couldn't play.`); endTurn(1); }
+}
+function spinRoulette(colour) {
+  const p = P(); let n = 0, c;
+  do { c = drawOne(p); n++; } while (c && F(c).c !== colour && n < 120);
+  S.roulette = false; S.colour = colour;
+  say(`${p.name} chose ${COL[colour].toLowerCase()} and turned over ${n} card${n > 1 ? 's' : ''}, keeping them all.`);
+  if (mercy(p)) return; endTurn(1);
 }
 let flashT = 0;
 function flash(t, keep) { $('hint').textContent = t; clearTimeout(flashT); if (!keep) flashT = setTimeout(() => { $('hint').textContent = hintText(); }, 2600); }
-const hintText = () => !S || S.phase !== 'turn' ? '' : S.pending ? `Stack or pick up ${S.pending}` : S.drawn !== null ? 'Play the drawn card or keep it' : P().hand.some(playable) ? 'Tap a raised card to play it' : 'No match: draw a card';
+const hintText = () => !S || S.phase !== 'turn' ? '' : S.roulette ? 'Colour Roulette: choose a colour' : S.pending ? `Stack +${S.pendingMin} or more, or pick up ${S.pending}` : S.drawn !== null ? (NM() ? 'Play the card you drew' : 'Play the drawn card or keep it') : P().hand.some(playable) ? 'Tap a raised card to play it' : drawUntil() ? 'No match: draw until you can play' : 'No match: draw a card';
+
+function openPicker(kind) {
+  const pal = PAL[isFlip() ? S.side : 'L'];
+  $('pickTitle').textContent = kind === 'roulette' ? 'Colour Roulette' : 'Choose a colour';
+  $('pickSub').textContent = kind === 'roulette' ? 'Pick a colour. Cards are turned over until that colour appears, and you keep them all.' : kind === 'flipColour' ? 'The flip turned up a wild. Choose the colour to play.' : '';
+  $('pickCols').innerHTML = pal.map(c => `<button data-c="${c}" style="background:var(--${c})">${COL[c]}</button>`).join('');
+  $('pickCancel').hidden = kind !== 'wild';
+  $('pick').dataset.kind = kind; $('pick').hidden = false;
+}
 
 /* ---------- rendering ---------- */
 function render() {
   if (!S || !S.players) { openSetup(); return; }
-  const n = S.players.length;
-  $('players').innerHTML = S.players.map((p, k) => `<div class="pl${k === S.cur && S.phase !== 'over' ? ' cur' : ''}${p.hand.length === 1 ? ' one' : ''}"><div class="nm">${esc(p.name)}</div><div class="ct"><b>${p.hand.length}</b> card${p.hand.length === 1 ? '' : 's'}${S.opts.mode === '500' ? ` · ${p.score}` : ''}</div></div>`).join('');
+  const n = S.players.length, turn = S.phase === 'turn', p = P();
+  $('players').innerHTML = S.players.map((q, k) => {
+    const others = isFlip() && turn && k !== S.cur && !q.out ? `<div class="other">${q.hand.slice(0, 20).map(c => `<i style="--cc:var(--${otherF(c).c === 'w' ? 'w' : otherF(c).c})"></i>`).join('')}</div>` : '';
+    return `<div class="pl${k === S.cur && S.phase !== 'over' ? ' cur' : ''}${q.hand.length === 1 ? ' one' : ''}${q.out ? ' out' : ''}"><div class="nm">${esc(q.name)}</div><div class="ct">${q.out ? '<b>Out</b>' : `<b>${q.hand.length}</b> card${q.hand.length === 1 ? '' : 's'}`}${S.opts.mode !== 'round' ? ` · ${q.score}` : ''}</div>${others}</div>`;
+  }).join('');
   $('discard').innerHTML = cardHTML(top());
   $('deckCt').textContent = `${S.deck.length} left`;
   $('colourDot').style.background = `var(--${S.colour})`; $('colourName').textContent = COL[S.colour];
   $('dirArrow').textContent = S.dir === 1 ? '↻' : '↺';
-  $('dirArrow').title = S.dir === 1 ? 'Clockwise' : 'Anticlockwise';
-  const last = S.log.slice(-2).map(l => esc(l.t)).join('<br>');
-  $('log').innerHTML = last;
+  $('sideTag').hidden = !isFlip(); $('sideTag').textContent = S.side === 'D' ? 'DARK SIDE' : 'LIGHT SIDE'; $('sideTag').classList.toggle('dk', S.side === 'D');
+  $('log').innerHTML = S.log.slice(-2).map(l => esc(l.t)).join('<br>');
 
-  const turn = S.phase === 'turn', p = P();
   $('meName').textContent = turn ? p.name : '';
-  $('hand').innerHTML = turn ? [...p.hand].sort((a, b) => ('rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c)) || (a.v < b.v ? -1 : 1)).map(c => {
-    const ok = S.drawn !== null ? c.id === S.drawn : playable(c);
+  const ord = isFlip() && S.side === 'D' ? 'ptouw' : 'rygbw';
+  $('hand').innerHTML = turn ? [...p.hand].sort((a, b) => (ord.indexOf(F(a).c) - ord.indexOf(F(b).c)) || (F(a).v < F(b).v ? -1 : 1)).map(c => {
+    const ok = !S.roulette && !S.await && (S.drawn !== null ? c.id === S.drawn : playable(c));
     return cardHTML(c).replace('class="card', `class="card ${ok ? 'ok' : 'no'}`);
   }).join('') : '';
   $('handWrap').style.visibility = turn ? 'visible' : 'hidden';
-  $('drawBtn').textContent = S.pending ? `Pick up ${S.pending}` : 'Draw';
-  $('drawBtn').disabled = !turn || S.drawn !== null;
-  $('keepBtn').hidden = S.drawn === null;
-  $('lastBtn').disabled = !turn || p.hand.length !== 2;
+  $('drawBtn').textContent = S.pending ? `Pick up ${S.pending}` : drawUntil() ? 'Draw until I can play' : 'Draw';
+  $('drawBtn').disabled = !turn || S.drawn !== null || !!S.roulette || !!S.await;
+  $('keepBtn').hidden = S.drawn === null || NM();
+  $('lastBtn').disabled = !turn || p.hand.length !== 2 || !!S.roulette;
   $('lastBtn').classList.toggle('on', !!S.called);
   $('lastBtn').textContent = S.called ? 'Called!' : 'Last card!';
   $('hint').textContent = hintText();
@@ -338,22 +483,29 @@ function render() {
     $('passSub').textContent = S.passFrom >= 0 ? 'Turn over. Pass the phone to' : 'Deal done. Pass the phone to';
     const since = S.log.filter(l => l.turn >= S.turnNo - n + 1 && l.turn <= S.turnNo).slice(-8);
     $('recap').innerHTML = since.map(l => `<div>${esc(l.t)}</div>`).join('') || '<div>Your turn first.</div>';
-    $('recap').insertAdjacentHTML('beforeend', `<div>Top card: ${esc(cardName(top()))}${top().c === 'w' ? ` (${COL[S.colour].toLowerCase()})` : ''}${S.pending ? `. You must stack or pick up ${S.pending}` : ''}.</div>`);
+    const extra = S.roulette ? '. You must spin the Colour Roulette' : S.pending ? `. You must stack +${S.pendingMin} or more, or pick up ${S.pending}` : '';
+    $('recap').insertAdjacentHTML('beforeend', `<div>Top card: ${esc(cardName(top()))}${F(top()).c === 'w' ? ` (${COL[S.colour].toLowerCase()})` : ''}${extra}.</div>`);
     $('showBtn').textContent = `I'm ${p.name}. Show my cards`;
   }
-  // round over
+  // prompts during a turn
+  if (turn && S.roulette && $('pick').hidden) openPicker('roulette');
+  if (turn && S.await && S.await.type === 'flipColour' && $('pick').hidden) openPicker('flipColour');
+  $('swap').hidden = !(turn && S.await && S.await.type === 'swap');
+  if (!$('swap').hidden) $('swapWho').innerHTML = S.players.map((q, k) => q.out || k === S.cur ? '' : `<button data-k="${k}">${esc(q.name)} · ${q.hand.length} card${q.hand.length === 1 ? '' : 's'}</button>`).join('');
+  if (!turn && !wildWait) $('pick').hidden = true;
+
   $('over').hidden = S.phase !== 'over' && !scoresOpen;
   if (S.phase === 'over' || scoresOpen) drawScores();
 }
 let scoresOpen = false;
 function drawScores() {
-  const r = S.result, finished = S.phase === 'over';
-  const target = S.opts.mode === '500', champ = target && finished && S.players.find(p => p.score >= 500);
+  const r = S.result, finished = S.phase === 'over', tgt = MODES[S.opts.game].target;
+  const target = S.opts.mode !== 'round', champ = target && finished && S.players.find(p => p.score >= tgt);
   $('overTitle').textContent = !finished ? 'Scores' : champ ? `${champ.name} wins the game!` : `${r.winner} wins the round!`;
-  $('overText').textContent = !finished ? (target ? 'First to 500 points wins.' : 'One round at a time.') : target ? `${r.winner} scores ${r.gained} points from the cards left in everyone's hands.` : `Cards left in hands were worth ${r.gained} points.`;
-  const rows = [...S.players].sort((a, b) => b.score - a.score);
-  const rows2 = target ? rows : [...S.players].sort((a, b) => (b.wins || 0) - (a.wins || 0));
-  $('scores').innerHTML = `<span>${target ? 'Points' : 'Rounds won'}</span><table>${rows2.map(p => `<tr><td>${esc(p.name)}</td><td>${target ? p.score : (p.wins || 0)}</td></tr>`).join('')}</table>`;
+  const ko = r && r.knocked ? ` That includes ${250 * r.knocked} for ${r.knocked} knock-out${r.knocked > 1 ? 's' : ''}.` : '';
+  $('overText').textContent = !finished ? (target ? `First to ${tgt} points wins.` : 'One round at a time.') : target ? `${r.winner} scores ${r.gained} points from the cards left in everyone's hands.${ko}` : `Cards left in hands were worth ${r.gained} points.${ko}`;
+  const rows = target ? [...S.players].sort((a, b) => b.score - a.score) : [...S.players].sort((a, b) => (b.wins || 0) - (a.wins || 0));
+  $('scores').innerHTML = `<span>${target ? `Points (to ${tgt})` : 'Rounds won'}</span><table>${rows.map(p => `<tr><td>${esc(p.name)}</td><td>${target ? p.score : (p.wins || 0)}</td></tr>`).join('')}</table>`;
   $('nextRound').hidden = !finished; $('closeOver').hidden = finished; $('overNew').hidden = !finished;
   $('nextRound').textContent = champ || !target ? 'Play again' : 'Next round';
 }
@@ -361,17 +513,26 @@ function drawScores() {
 /* ---------- setup ---------- */
 function openSetup() {
   const prev = S && S.players ? S.players.map(p => p.name) : [];
-  setupDraft = { n: S && S.players ? S.players.length : 2, names: [0, 1, 2, 3, 4, 5].map(k => prev[k] || ''), opts: { ...(S && S.opts ? S.opts : { mode: 'round', stack: false, pen: true, drawUntil: false }) } };
+  setupDraft = { n: S && S.players ? S.players.length : 2, names: [0, 1, 2, 3, 4, 5].map(k => prev[k] || ''), opts: { game: 'classic', mode: 'round', stack: false, pen: true, drawUntil: false, ...(S && S.opts ? S.opts : {}) } };
+  if (setupDraft.opts.mode === '500') setupDraft.opts.mode = 'target';
   drawSetup(); $('setup').hidden = false; $('cancelSetup').hidden = !(S && S.players);
 }
 function drawSetup() {
-  const d = setupDraft;
+  const d = setupDraft, nm = d.opts.game === 'nomercy';
+  for (const b of $('gmode').children) b.classList.toggle('on', b.dataset.v === d.opts.game);
+  $('modeInfo').textContent = MODES[d.opts.game].info;
   $('nPl').innerHTML = [2, 3, 4, 5, 6].map(k => `<button data-v="${k}" class="${k === d.n ? 'on' : ''}">${k}</button>`).join('');
   $('names').innerHTML = [...Array(d.n)].map((_, k) => `<input data-k="${k}" maxlength="14" placeholder="Player ${k + 1}" autocomplete="off" aria-label="Name for player ${k + 1}">`).join('');
   $('names').querySelectorAll('input').forEach(i => i.value = d.names[+i.dataset.k]);
+  $('targetBtn').dataset.v = 'target'; $('targetBtn').textContent = `Play to ${MODES[d.opts.game].target}`;
   for (const b of $('mode').children) b.classList.toggle('on', b.dataset.v === d.opts.mode);
-  $('optStack').checked = d.opts.stack; $('optPen').checked = d.opts.pen; $('optDraw').checked = d.opts.drawUntil;
+  $('optStack').checked = nm || d.opts.stack; $('optStack').disabled = nm; $('togStack').classList.toggle('off', nm);
+  $('optDraw').checked = nm || d.opts.drawUntil; $('optDraw').disabled = nm; $('togDraw').classList.toggle('off', nm);
+  $('stackSmall').textContent = nm ? 'Always on in No Mercy.' : 'Pass a draw card on by playing another of equal or higher value; the next player picks up the total.';
+  $('drawSmall').textContent = nm ? 'Always on in No Mercy.' : 'Instead of drawing just one card.';
+  $('optPen').checked = d.opts.pen;
 }
+$('gmode').onclick = e => { const b = e.target.closest('button'); if (b) { setupDraft.opts.game = b.dataset.v; drawSetup(); } };
 $('nPl').onclick = e => { const b = e.target.closest('button'); if (b) { setupDraft.n = +b.dataset.v; drawSetup(); } };
 $('names').oninput = e => { setupDraft.names[+e.target.dataset.k] = e.target.value; };
 $('mode').onclick = e => { const b = e.target.closest('button'); if (b) { setupDraft.opts.mode = b.dataset.v; drawSetup(); } };
@@ -390,13 +551,26 @@ $('newBtn').onclick = openSetup;
 $('hand').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) tapCard(+c.dataset.id); });
 $('drawBtn').onclick = draw;
 $('drawPile').onclick = draw;
-$('keepBtn').onclick = () => { if (S.drawn === null) return; say(`${P().name} kept the card.`); endTurn(); };
+$('keepBtn').onclick = () => { if (S.drawn === null || NM()) return; say(`${P().name} kept the card.`); endTurn(1); };
 $('lastBtn').onclick = () => { if (S.phase === 'turn' && P().hand.length === 2) { S.called = !S.called; save(); render(); } };
 $('showBtn').onclick = () => { S.phase = 'turn'; save(); render(); };
-document.querySelectorAll('#pick .cols button').forEach(b => b.onclick = () => { $('pick').hidden = true; const c = wildWait; wildWait = null; if (c) play(c, b.dataset.c); });
+$('pickCols').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const kind = $('pick').dataset.kind; $('pick').hidden = true;
+  if (kind === 'wild') { const c = wildWait; wildWait = null; if (c) play(c, b.dataset.c); }
+  else if (kind === 'roulette') spinRoulette(b.dataset.c);
+  else if (kind === 'flipColour') { const st = S.await.steps; S.await = null; S.colour = b.dataset.c; say(`${P().name} chose ${COL[b.dataset.c].toLowerCase()}.`); endTurn(st); }
+};
 $('pickCancel').onclick = () => { $('pick').hidden = true; wildWait = null; };
+$('swapWho').onclick = e => {
+  const b = e.target.closest('button'); if (!b || !S.await) return;
+  const k = +b.dataset.k, me = P(), them = S.players[k], st = S.await.steps;
+  [me.hand, them.hand] = [them.hand, me.hand]; S.await = null;
+  say(`${me.name} swapped hands with ${them.name}.`);
+  endTurn(st);
+};
 $('nextRound').onclick = () => {
-  const target = S.opts.mode === '500', champ = target && S.players.some(p => p.score >= 500);
+  const tgt = MODES[S.opts.game].target, champ = S.opts.mode !== 'round' && S.players.some(p => p.score >= tgt);
   if (champ) S.players.forEach(p => { p.score = 0; });
   S.round++; startRound();
 };
