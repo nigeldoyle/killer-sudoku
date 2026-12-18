@@ -367,7 +367,14 @@ function play(card, colour) {
   if (f.v === 'skipall') { steps = 0; say('Everyone else is skipped.'); }
   if (f.v === 'rev') { if (two) { steps = 2; say(`${S.players[nextIdx()].name} misses a turn.`); } else { S.dir *= -1; say('Play changes direction.'); } }
   if (f.v === 'wrd4') { S.dir *= -1; if (!two) say('Play changes direction.'); }
-  if (DRAWV[f.v]) {
+  if (f.v === 'wrd4' && two) {
+    // With two players the reverse acts as a skip: the other player picks up straight away (no stacking) and you go again
+    const victim = S.players[nextIdx()], amt = (S.pending || 0) + 4;
+    for (let k = 0; k < amt; k++) drawOne(victim); S.pending = 0; S.pendingMin = 0;
+    say(`${victim.name} picks up ${amt} and misses a turn.`);
+    if (mercy(victim)) return;
+    steps = 0;
+  } else if (DRAWV[f.v]) {
     const amt = DRAWV[f.v], victim = S.players[nextIdx()];
     if (stackOn()) { S.pending += amt; S.pendingMin = amt; say(`${victim.name} must pick up ${S.pending} unless they can stack a +${amt} or higher.`); }
     else { for (let k = 0; k < amt; k++) drawOne(victim); say(`${victim.name} picks up ${amt} and misses a turn.`); steps = 2; if (mercy(victim)) return; if (victim.out) steps = 1; }
