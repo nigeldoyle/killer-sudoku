@@ -147,7 +147,7 @@ details p{margin:6px 0}
     <p><b>All modes:</b> match the top card by colour, number or symbol, or play a wild. If you can't play, draw. Between turns the screen hides your cards; pass the phone to the player named. Tap <b>Last card!</b> before playing your second-to-last card, or pick up two (you can switch this penalty off).</p>
     <p><b>Classic:</b> 108 cards. Skip (⊘) makes the next player miss a turn. Reverse (⇄) changes direction; with two players it acts as a skip. +2 and Wild +4 make the next player pick up and miss a turn. Wilds let you choose the colour. Points: numbers face value, actions 20, wilds 50; first to 500.</p>
     <p><b>Flip:</b> every card has a light side and a dark side. Play starts on the light side (red, yellow, green, blue). A <b>Flip</b> card (⇅) turns everything over: the discard pile, the draw pile and every hand. The dark side (pink, teal, orange, purple) is harsher: Draw Five, Skip Everyone (⊘⊘: you go again) and Wild Draw Colour (+?: the next player draws until they get the colour you chose). On the light side there's Draw One and Wild +2. The little chips under each opponent's name show the other side of their cards, just as you'd see across a real table. Points depend on the side showing when the round ends; first to 500.</p>
-    <p><b>No Mercy:</b> 168 cards. Stacking is always on: answer a draw card with one of equal or higher value (+2, +4, +6, +10) and the total passes on. If you can't play you must keep drawing until you can, then play it. <b>Skip Everyone</b> gives you another turn. <b>Discard All</b> (ALL) dumps every card of its colour from your hand. <b>Wild Reverse +4</b> reverses play and the next player in the new direction picks up four. <b>Colour Roulette</b> (?) makes the next player name a colour and turn cards over until it appears, keeping them all. Playing a <b>0</b> passes every hand on in the direction of play; playing a <b>7</b> swaps your hand with a player you choose. <b>Mercy rule:</b> anyone with 25 or more cards is knocked out. Win by going out or being the last player left. Points: numbers face value, coloured actions 20, wilds 50, plus 250 for each player knocked out; first to 1000.</p>
+    <p><b>No Mercy:</b> 168 cards. Stacking is always on: answer a draw card with one of equal or higher value (+2, +4, +6, +10) and the total passes on. If you can't play you must keep drawing until you can, then play it. <b>Skip Everyone</b> gives you another turn. <b>Discard All</b> (ALL) dumps every card of its colour from your hand. <b>Wild Reverse +4</b> reverses play and the next player in the new direction picks up four; with two players the reverse bounces it back, so whoever played it picks up the four (plus anything stacked). <b>Colour Roulette</b> (?) makes the next player name a colour and turn cards over until it appears, keeping them all. Playing a <b>0</b> passes every hand on in the direction of play; playing a <b>7</b> swaps your hand with a player you choose. <b>Mercy rule:</b> anyone with 25 or more cards is knocked out. Win by going out or being the last player left. Points: numbers face value, coloured actions 20, wilds 50, plus 250 for each player knocked out; first to 1000.</p>
   </details>
 </div>
 
@@ -355,7 +355,7 @@ function play(card, colour) {
   if (!p.hand.length) {
     // whoever is owed cards still picks them up (matters for points)
     const victim = S.players[nextIdx(S.cur, 1)];
-    const owed = (S.pending || 0) + (DRAWV[f.v] || 0);
+    const owed = f.v === 'wrd4' && alive().length === 2 ? 0 : (S.pending || 0) + (DRAWV[f.v] || 0);
     if (owed && victim !== p) for (let k = 0; k < owed; k++) drawOne(victim);
     S.pending = 0;
     return roundOver(p);
@@ -368,12 +368,12 @@ function play(card, colour) {
   if (f.v === 'rev') { if (two) { steps = 2; say(`${S.players[nextIdx()].name} misses a turn.`); } else { S.dir *= -1; say('Play changes direction.'); } }
   if (f.v === 'wrd4') { S.dir *= -1; if (!two) say('Play changes direction.'); }
   if (f.v === 'wrd4' && two) {
-    // With two players the reverse acts as a skip: the other player picks up straight away (no stacking) and you go again
-    const victim = S.players[nextIdx()], amt = (S.pending || 0) + 4;
-    for (let k = 0; k < amt; k++) drawOne(victim); S.pending = 0; S.pendingMin = 0;
-    say(`${victim.name} picks up ${amt} and misses a turn.`);
-    if (mercy(victim)) return;
-    steps = 0;
+    // With two players the reverse skips the other player, so the +4 (and anything stacked) comes back to whoever played it
+    const amt = (S.pending || 0) + 4;
+    for (let k = 0; k < amt; k++) drawOne(p); S.pending = 0; S.pendingMin = 0;
+    say(`With two players the reverse bounces it back: ${p.name} picks up ${amt}.`);
+    if (mercy(p)) return;
+    steps = 1;
   } else if (DRAWV[f.v]) {
     const amt = DRAWV[f.v], victim = S.players[nextIdx()];
     if (stackOn()) { S.pending += amt; S.pendingMin = amt; say(`${victim.name} must pick up ${S.pending} unless they can stack a +${amt} or higher.`); }
