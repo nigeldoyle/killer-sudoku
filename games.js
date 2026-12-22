@@ -12,6 +12,7 @@ const GAMES = [
   ['hangman.html', 'Hangman'],
   ['dots.html', 'Dots and Boxes'],
   ['chess.html', 'Chess'],
+  ['chessdoku.html', 'Chessdoku'],
 ];
 const HERE = location.pathname.split('/').pop() || 'index.html';
 try { localStorage.setItem('puzzles-last', HERE); sessionStorage.setItem('puzzles-nav', '1'); } catch (e) {}

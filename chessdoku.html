@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Chessdoku</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+.pc.wp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.pc.wb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==')}
+.pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')}
+.pc.wr{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.pc.wq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=')}
+.pc.wk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==')}
+.pc.bp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.pc.bb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+')}
+.pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==')}
+.pc.br{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.pc.bq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+')}
+.pc.bk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4=')}
+:root{--light:#f0d9b5;--dark:#b58863}
+#grid{display:grid;width:100%;height:100%;border-radius:6px;overflow:hidden;box-shadow:0 2px 10px rgb(0 0 0 / .18)}
+.q{position:relative;background:var(--light);cursor:pointer}
+.q.d{background:var(--dark)}
+.q.w{background:repeating-linear-gradient(45deg,#2b2f3a 0 6px,#3a3f4c 6px 12px);cursor:default}
+.q.g::before{content:"";position:absolute;inset:0;background:rgb(0 0 0 / .14)}
+.q .pc{position:absolute;inset:4%;background-size:100% 100%;pointer-events:none}
+.q.att::after{content:"";position:absolute;inset:38%;border-radius:50%;background:rgb(210 60 60 / .45)}
+.q.bad{box-shadow:inset 0 0 0 4px var(--bad)}
+.q.bad .pc{filter:drop-shadow(0 0 3px var(--bad))}
+.q.hint{box-shadow:inset 0 0 0 4px var(--ok)}
+#pal{display:flex;gap:6px;width:100%;max-width:var(--bw)}
+#pal button{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;border:2px solid transparent}
+#pal button.on{border-color:var(--acc);background:var(--accbg)}
+#pal button:disabled{opacity:.35}
+#pal i{width:30px;height:30px;background-size:100% 100%;display:block}
+#pal span{font-size:13px;font-weight:700;color:var(--muted)}
+#pal button.on span{color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Chessdoku</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div id="pal"></div>
+  <div class="msg" id="msg">Pick a piece below, then tap a square.</div>
+  <div class="row">
+    <button id="undo">Undo</button><button id="attB">Show attacks</button><button id="clear">Clear</button><button id="hint">Hint</button>
+  </div>
+  <details class="help"><summary>How to play</summary>
+    <p>Place all the pieces shown under the board so that no piece attacks any other.</p>
+    <p>Pieces attack as in chess. Queens, rooks and bishops attack along their lines until a wall (the dark striped squares) or the edge of the board stops them. Knights jump, so walls don't stop them. Kings attack the eight squares around them.</p>
+    <p>Shaded pieces are fixed. Pick a piece type below the board, then tap a square to place it. Tap a piece you placed to pick it up again. Pieces that attack each other are outlined in red. Show attacks marks every square your pieces attack.</p>
+    <p>Each puzzle has exactly one answer. Easy is 6×6 with 10 pieces, Medium 7×7 with 13, Hard 8×8 with 16.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+const CD_TYPES = ['q', 'r', 'b', 'k', 'n']; // search order: most restrictive first
+const CD_LEVEL = {
+  easy:   { N: 6, walls: [4,6], inv: { q: 1, r: 2, b: 2, k: 2, n: 3 }, extra: 0 },
+  medium: { N: 7, walls: [7,9], inv: { q: 2, r: 2, b: 3, k: 3, n: 3 }, extra: 0 },
+  hard:   { N: 8, walls: [9,12], inv: { q: 3, r: 3, b: 3, k: 3, n: 4 }, extra: 0 },
+};
+// Cells a piece on c attacks: sliders stop at walls and the board edge, knights jump, kings touch.
+function cdZones(N, wall) {
+  const Z = {};
+  const ray = (c, dr, dc) => { const o = []; let r = (c / N | 0) + dr, k = c % N + dc; while (r >= 0 && k >= 0 && r < N && k < N && !wall[r * N + k]) { o.push(r * N + k); r += dr; k += dc; } return o; };
+  const step = (c, ds) => ds.map(([dr, dc]) => [(c / N | 0) + dr, c % N + dc]).filter(([r, k]) => r >= 0 && k >= 0 && r < N && k < N && !wall[r * N + k]).map(([r, k]) => r * N + k);
+  const ORTH = [[0, 1], [0, -1], [1, 0], [-1, 0]], DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+  for (const t of CD_TYPES) Z[t] = [];
+  for (let c = 0; c < N * N; c++) {
+    Z.r[c] = ORTH.flatMap(([a, b]) => ray(c, a, b));
+    Z.b[c] = DIAG.flatMap(([a, b]) => ray(c, a, b));
+    Z.q[c] = Z.r[c].concat(Z.b[c]);
+    Z.n[c] = step(c, KN);
+    Z.k[c] = step(c, ORTH.concat(DIAG));
+  }
+  return Z;
+}
+// Pieces as [cell, type]. True if no piece attacks another.
+function cdConflicts(N, Z, pieces) {
+  const at = new Map(pieces.map(([c, t]) => [c, t])), bad = new Set(), lines = [];
+  for (const [c, t] of pieces) for (const j of Z[t][c]) if (at.has(j)) { bad.add(c); bad.add(j); lines.push([c, j]); }
+  return { bad, lines };
+}
+// Count solutions (up to limit); `avoid` is a planted solution to skip, so a found one is a different answer.
+function cdSolve(N, wall, Z, inv, givens, limit = 2, avoid = null, maxNodes = 3e5) {
+  const occ = new Int8Array(N * N).fill(-1), att = new Uint8Array(N * N), T = CD_TYPES;
+  const put = (c, ti, d) => { occ[c] = d > 0 ? ti : -1; for (const j of Z[T[ti]][c]) att[j] += d; };
+  const left = { ...inv };
+  for (const [c, t] of givens) { if (occ[c] >= 0) return { count: 0 }; for (const j of Z[t][c]) if (occ[j] >= 0) return { count: 0 }; if (att[c]) return { count: 0 }; put(c, T.indexOf(t), 1); left[t]--; }
+  const todo = []; for (const t of T) for (let k = 0; k < left[t]; k++) todo.push(t);
+  let count = 0, sol = null, nodes = 0;
+  const same = () => { if (!avoid) return false; for (const [c, t] of avoid) if (occ[c] !== T.indexOf(t)) return true === false; return true; };
+  const go = (i, from) => {
+    if (++nodes > maxNodes) { count = limit; return; }
+    if (i === todo.length) { if (avoid && same()) return; count++; if (!sol) sol = [...occ].map((x, c) => [c, x]).filter(([c, x]) => x >= 0).map(([c, x]) => [c, T[x]]); return; }
+    const t = todo[i], ti = T.indexOf(t), start = i > 0 && todo[i - 1] === t ? from + 1 : 0;
+    for (let c = start; c < N * N; c++) {
+      if (wall[c] || occ[c] >= 0 || att[c]) continue;
+      let ok = true; for (const j of Z[t][c]) if (occ[j] >= 0) { ok = false; break; }
+      if (!ok) continue;
+      put(c, ti, 1); go(i + 1, c); put(c, ti, -1);
+      if (count >= limit) return;
+    }
+  };
+  go(0, -1);
+  return { count, sol, capped: nodes > maxNodes };
+}
+function cdGenerate(level) {
+  const L = CD_LEVEL[level], N = L.N;
+  for (let att = 1; att < 300; att++) {
+    const wall = new Uint8Array(N * N), nw = L.walls[0] + rnd(L.walls[1] - L.walls[0] + 1);
+    for (const c of shuffle([...Array(N * N).keys()]).slice(0, nw)) wall[c] = 1;
+    const Z = cdZones(N, wall);
+    // random answer: place the pieces one at a time where nothing attacks
+    const pieces = [];
+    let ok = true;
+    for (const t of CD_TYPES.flatMap(t => Array(L.inv[t]).fill(t))) {
+      const occ = new Map(pieces), cand = [];
+      for (let c = 0; c < N * N; c++) {
+        if (wall[c] || occ.has(c)) continue;
+        if (Z[t][c].some(j => occ.has(j))) continue;
+        if (pieces.some(([p, pt]) => Z[pt][p].includes(c))) continue;
+        cand.push(c);
+      }
+      if (!cand.length) { ok = false; break; }
+      // prefer squares where the piece covers few cells, with some randomness
+      cand.sort((a, b) => Z[t][a].length - Z[t][b].length + (Math.random() - .5) * 6);
+      pieces.push([cand[rnd(Math.min(cand.length, 4))], t]);
+    }
+    if (!ok) continue;
+    // add given pieces where another answer disagrees, until only one answer is left
+    let givens = [], unique = false;
+    for (let it = 0; it < 40; it++) {
+      const r = cdSolve(N, wall, Z, L.inv, givens, 1, pieces);
+      if (!r.count) { unique = true; break; }
+      const planted = new Map(pieces), alt = r.sol ? new Map(r.sol) : new Map();
+      const diff = pieces.filter(([c, t]) => alt.get(c) !== t && !givens.some(g => g[0] === c));
+      if (!diff.length) break;
+      givens.push(diff[rnd(diff.length)]);
+    }
+    if (!unique) continue;
+    // then drop any given that isn't needed
+    for (const g of shuffle(givens.slice())) {
+      const trial = givens.filter(x => x !== g);
+      if (cdSolve(N, wall, Z, L.inv, trial, 1, pieces).count === 0 && !cdSolve(N, wall, Z, L.inv, trial, 1, pieces).capped) givens = trial;
+    }
+    const spare = shuffle(pieces.filter(p => !givens.some(g => g[0] === p[0])));
+    givens = givens.concat(spare.slice(0, L.extra));
+    return { N, wall: [...wall], inv: L.inv, sol: pieces, givens, attempts: att };
+  }
+  return null;
+}
+
+/*END*/
+const NAMES = { q: 'queen', r: 'rook', b: 'bishop', k: 'king', n: 'knight' };
+const ORDER = ['k', 'q', 'r', 'b', 'n'];
+const $ = id => document.getElementById(id);
+const DB = store('chessdoku-v1');
+let S = null, hist = [], Z = null, pick = 'q';
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = cdGenerate(level);
+    const board = new Array(p.N * p.N).fill(''), given = new Array(p.N * p.N).fill(0);
+    for (const [c, t] of p.givens) { board[c] = t; given[c] = 1; }
+    S = { level, N: p.N, wall: p.wall, inv: p.inv, sol: p.sol, board, given, secs: 0, done: false, hints: 0, showAtt: S ? S.showAtt : false };
+    hist = []; Z = cdZones(S.N, S.wall); pick = firstLeft() || 'q'; build(); render(); save(); timer.start();
+    $('msg').textContent = 'Pick a piece below, then tap a square.';
+  });
+}
+const placed = t => S.board.filter(x => x === t).length;
+const leftOf = t => S.inv[t] - placed(t);
+const firstLeft = () => ORDER.find(t => leftOf(t) > 0);
+function build() {
+  const N = S.N, g = $('grid');
+  g.style.gridTemplateColumns = `repeat(${N},1fr)`; g.style.gridTemplateRows = `repeat(${N},1fr)`;
+  g.innerHTML = S.board.map((_, i) => `<div class="q${((i / N | 0) + i % N) % 2 ? ' d' : ''}${S.wall[i] ? ' w' : ''}" data-i="${i}"></div>`).join('');
+}
+function render(hintCell = -1) {
+  const pieces = S.board.map((t, c) => [c, t]).filter(([c, t]) => t);
+  const { bad } = cdConflicts(S.N, Z, pieces);
+  const att = new Set(); if (S.showAtt) for (const [c, t] of pieces) for (const j of Z[t][c]) att.add(j);
+  document.querySelectorAll('#grid .q').forEach(el => {
+    const i = +el.dataset.i, t = S.board[i];
+    if (S.wall[i]) return;
+    el.classList.toggle('g', !!S.given[i]);
+    el.classList.toggle('bad', bad.has(i));
+    el.classList.toggle('att', !t && att.has(i));
+    el.classList.toggle('hint', i === hintCell);
+    el.innerHTML = t ? `<span class="pc b${t}"></span>` : '';
+    el.setAttribute('aria-label', t ? NAMES[t] : 'empty');
+  });
+  if (leftOf(pick) <= 0) pick = firstLeft() || pick;
+  $('pal').innerHTML = ORDER.filter(t => S.inv[t]).map(t => `<button data-t="${t}" class="${t === pick ? 'on' : ''}" ${leftOf(t) <= 0 ? 'disabled' : ''} aria-label="${NAMES[t]}, ${leftOf(t)} left"><i class="pc b${t}"></i><span>${leftOf(t)} left</span></button>`).join('');
+  $('attB').classList.toggle('on', !!S.showAtt);
+  $('undo').disabled = !hist.length;
+  if (!S.done && ORDER.every(t => leftOf(t) === 0) && !bad.size) {
+    S.done = true; timer.stop(); save();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function set(i, t) { if (S.board[i] === t) return; hist.push([i, S.board[i]]); S.board[i] = t; save(); render(); }
+$('grid').addEventListener('click', e => {
+  const el = e.target.closest('.q'); if (!el || S.done) return; const i = +el.dataset.i;
+  if (S.wall[i]) return;
+  if (S.given[i]) { $('msg').textContent = 'That piece is fixed.'; return; }
+  if (S.board[i]) { set(i, ''); $('msg').textContent = ''; return; }
+  if (leftOf(pick) <= 0) { $('msg').textContent = 'All pieces are placed. Tap one to pick it up.'; return; }
+  set(i, pick); $('msg').textContent = '';
+});
+$('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick = b.dataset.t; render(); } });
+$('undo').onclick = () => { if (!hist.length || S.done) return; const [i, t] = hist.pop(); S.board[i] = t; save(); render(); };
+$('clear').onclick = () => { if (S.done) return; S.board.forEach((t, i) => { if (t && !S.given[i]) { hist.push([i, t]); S.board[i] = ''; } }); save(); render(); };
+$('attB').onclick = () => { S.showAtt = !S.showAtt; save(); render(); };
+$('hint').onclick = () => {
+  if (S.done) return;
+  const sol = new Map(S.sol);
+  const wrong = S.board.map((t, i) => i).filter(i => S.board[i] && !S.given[i] && sol.get(i) !== S.board[i]);
+  S.hints++;
+  if (wrong.length) { for (const i of wrong) { hist.push([i, S.board[i]]); S.board[i] = ''; } save(); render(); $('msg').textContent = `Picked up ${wrong.length} piece${wrong.length > 1 ? 's' : ''} in the wrong place.`; return; }
+  const todo = S.sol.filter(([c, t]) => S.board[c] !== t);
+  if (!todo.length) return;
+  const [c, t] = todo[rnd(todo.length)]; hist.push([c, S.board[c]]); S.board[c] = t; save(); render(c);
+  $('msg').textContent = `Placed a ${NAMES[t]}.`;
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; Z = cdZones(S.N, S.wall); pick = firstLeft() || 'q'; build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>
