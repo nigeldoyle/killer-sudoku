@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Simple Chessdoku</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+.pc.wp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.pc.wb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==')}
+.pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')}
+.pc.wr{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.pc.wq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=')}
+.pc.wk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==')}
+.pc.bp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.pc.bb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+')}
+.pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==')}
+.pc.br{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.pc.bq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+')}
+.pc.bk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4=')}
+:root{--mix:100%}
+@media (prefers-color-scheme: dark){:root{--mix:80%}}
+#grid{display:grid;width:100%;height:100%;border:3px solid var(--thick);border-radius:8px;overflow:hidden}
+.s{position:relative;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--rc) var(--mix),#000);border-right:1px solid rgb(0 0 0 / .15);border-bottom:1px solid rgb(0 0 0 / .15)}
+.s.br{border-right:3px solid var(--thick)}.s.bb{border-bottom:3px solid var(--thick)}.s.er{border-right:0}.s.eb{border-bottom:0}
+.s .pc{position:absolute;inset:8%;background-size:100% 100%;pointer-events:none;filter:drop-shadow(0 2px 2px rgb(0 0 0 / .35))}
+.s .x{font-size:calc(var(--bw)/var(--n)/2.2);color:#fff;line-height:1;font-family:system-ui,sans-serif;font-weight:800;opacity:.9;text-shadow:0 1px 2px rgb(0 0 0 / .3)}
+.s .x.auto{opacity:.35}
+.s .tag{position:absolute;inset:auto;top:3%;left:4%;width:48%;height:48%;background-size:100% 100%;opacity:.8;pointer-events:none}
+.s.bad::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px #ff2d2d;background:repeating-linear-gradient(45deg,transparent 0 6px,rgb(255 45 45 / .3) 6px 9px);pointer-events:none}
+.s.hint{box-shadow:inset 0 0 0 4px #fff}
+#tray{display:flex;justify-content:center;gap:6px;width:100%;max-width:var(--bw)}
+#tray div{flex:1 1 0;max-width:48px;aspect-ratio:1;border-radius:10px;background:var(--rc);position:relative;box-shadow:0 1px 3px rgb(0 0 0 / .2)}
+#tray i{position:absolute;inset:10%;background-size:100% 100%}
+#tray div.done::after{content:"✓";position:absolute;right:-5px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Simple Chessdoku</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div id="tray"></div>
+  <div class="msg" id="msg">Tap once for ×, twice to place the piece. Drag to mark several ×.</div>
+  <div class="row"><button id="undo">Undo</button><button id="auto">Auto ×</button><button id="clear">Clear</button><button id="hint">Hint</button></div>
+  <details class="help"><summary>How to play</summary>
+    <p>Each coloured region gets exactly one piece: the piece of the same colour shown below the board. The faint symbol in a region's corner squares shows which piece it takes.</p>
+    <p>No piece may attack another. Rooks attack along their row and column, bishops along diagonals, queens both, knights jump in an L shape, and kings attack the eight squares around them.</p>
+    <p>Tap a square once to mark it with ×, twice to place its region's piece, and again to clear it. Drag across squares to mark several ×. Auto × shades the squares already ruled out. Pieces that clash are striped red.</p>
+    <p>Easy is 5×5 with rooks only. Medium (6×6) adds bishops, knights and kings, Hard (7×7) adds a queen, and Expert (8×8) has two queens. Every puzzle has exactly one answer.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+const SC_LEVEL = {
+  easy:   { N: 5, types: () => Array(5).fill('r') },
+  medium: { N: 6, types: () => shuffle(['r', 'r', 'n', 'n', 'k', 'b']) },
+  hard:   { N: 7, types: () => shuffle(['q', 'r', 'r', 'b', 'n', 'k', 'k']) },
+  expert: { N: 8, types: () => shuffle(['q', 'q', 'r', 'b', 'b', 'n', 'n', 'k']) },
+};
+const SC_POWER = { q: 0, r: 1, b: 2, k: 3, n: 4 };
+function scZones(N) {
+  const Z = { q: [], r: [], b: [], k: [], n: [] };
+  const on = (r, c) => r >= 0 && c >= 0 && r < N && c < N;
+  const ray = (c, dr, dc) => { const o = []; let r = (c / N | 0) + dr, k = c % N + dc; while (on(r, k)) { o.push(r * N + k); r += dr; k += dc; } return o; };
+  const step = (c, ds) => ds.map(([dr, dc]) => [(c / N | 0) + dr, c % N + dc]).filter(([r, k]) => on(r, k)).map(([r, k]) => r * N + k);
+  const O = [[0, 1], [0, -1], [1, 0], [-1, 0]], D = [[1, 1], [1, -1], [-1, 1], [-1, -1]], KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+  for (let c = 0; c < N * N; c++) {
+    Z.r[c] = O.flatMap(([a, b]) => ray(c, a, b)); Z.b[c] = D.flatMap(([a, b]) => ray(c, a, b)); Z.q[c] = Z.r[c].concat(Z.b[c]);
+    Z.n[c] = step(c, KN); Z.k[c] = step(c, O.concat(D));
+    for (const t in Z) Z[t][c] = new Set(Z[t][c]);
+  }
+  return Z;
+}
+const scClash = (Z, a, ta, b, tb) => Z[ta][a].has(b) || Z[tb][b].has(a);
+// One piece per region; count answers that differ from `avoid` (planted cells by region).
+function scSolve(N, Z, reg, types, avoid, limit = 1) {
+  const cells = types.map(() => []); reg.forEach((k, i) => cells[k].push(i));
+  const order = types.map((t, k) => k).sort((a, b) => cells[a].length - cells[b].length || SC_POWER[types[a]] - SC_POWER[types[b]]);
+  const pos = new Array(types.length).fill(-1); let count = 0, sol = null, nodes = 0;
+  const go = d => {
+    if (++nodes > 4e5) { count = limit; return; }
+    if (d === order.length) { if (avoid && pos.every((c, k) => c === avoid[k])) return; count++; if (!sol) sol = pos.slice(); return; }
+    const k = order[d], t = types[k];
+    for (const c of cells[k]) {
+      let ok = true;
+      for (let e = 0; e < d; e++) { const j = order[e]; if (pos[j] === c || scClash(Z, c, t, pos[j], types[j])) { ok = false; break; } }
+      if (!ok) continue;
+      pos[k] = c; go(d + 1); pos[k] = -1; if (count >= limit) return;
+    }
+  };
+  go(0); return { count, sol, capped: nodes > 4e5 };
+}
+const scNb = (N, i) => { const r = i / N | 0, c = i % N, o = []; if (r) o.push(i - N); if (r < N - 1) o.push(i + N); if (c) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; };
+function scConnected(N, reg, k) {
+  const cells = []; for (let i = 0; i < N * N; i++) if (reg[i] === k) cells.push(i); if (!cells.length) return false;
+  const seen = new Set([cells[0]]), st = [cells[0]];
+  while (st.length) { const i = st.pop(); for (const j of scNb(N, i)) if (reg[j] === k && !seen.has(j)) { seen.add(j); st.push(j); } }
+  return seen.size === cells.length;
+}
+function scGenerate(level) {
+  const { N } = SC_LEVEL[level], Z = scZones(N);
+  for (let att = 1; att < 500; att++) {
+    const types = SC_LEVEL[level].types();
+    // a random answer: strongest pieces first, each on a square nothing attacks
+    const order = types.map((t, k) => k).sort((a, b) => SC_POWER[types[a]] - SC_POWER[types[b]]);
+    const pos = new Array(N).fill(-1); let ok = true;
+    for (let d = 0; d < N; d++) {
+      const k = order[d], cand = [];
+      for (let c = 0; c < N * N; c++) if (order.slice(0, d).every(j => pos[j] !== c && !scClash(Z, c, types[k], pos[j], types[j]))) cand.push(c);
+      if (!cand.length) { ok = false; break; }
+      pos[k] = cand[rnd(cand.length)];
+    }
+    if (!ok) continue;
+    // grow coloured regions out from each piece
+    const reg = new Array(N * N).fill(-1); pos.forEach((c, k) => reg[c] = k);
+    const w = types.map(() => 0.3 + Math.random() * 2); let left = N * N - N;
+    while (left) {
+      const tot = w.reduce((a, b) => a + b); let x = Math.random() * tot, k = 0; while (x > w[k]) { x -= w[k]; k++; }
+      const cand = []; for (let i = 0; i < N * N; i++) if (reg[i] === k) for (const j of scNb(N, i)) if (reg[j] < 0) cand.push(j);
+      if (!cand.length) { w[k] = 1e-4; continue; }
+      reg[cand[rnd(cand.length)]] = k; left--;
+    }
+    // reshape regions until the planted answer is the only one
+    const planted = new Set(pos);
+    for (let it = 0; it < 80; it++) {
+      const r = scSolve(N, Z, reg, types, pos, 1);
+      if (!r.count) return { N, reg, types, sol: pos, attempts: att };
+      if (!r.sol) break;
+      let moved = false;
+      for (const x of shuffle(r.sol.filter(c => !planted.has(c)))) {
+        for (const y of shuffle(scNb(N, x))) { if (reg[y] === reg[x]) continue; const old = reg[x]; reg[x] = reg[y]; if (scConnected(N, reg, old)) { moved = true; break; } reg[x] = old; }
+        if (moved) break;
+      }
+      if (!moved) break;
+    }
+  }
+  return null;
+}
+
+/*END*/
+const COLORS = ['#4f9d5b', '#f2cf55', '#3a62e0', '#df4a3f', '#8e5bd6', '#f08a3c', '#e96aa5', '#2aa198'];
+const NAMES = { q: 'queen', r: 'rook', b: 'bishop', k: 'king', n: 'knight' };
+const $ = id => document.getElementById(id);
+const DB = store('simplechessdoku-v1');
+let S = null, hist = [], Z = null;
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value; let g = null; while (!g) g = scGenerate(level);
+    S = { level, N: g.N, reg: g.reg, types: g.types, sol: g.sol, colors: shuffle(COLORS.slice()).slice(0, g.N), vals: new Array(g.N * g.N).fill(0), secs: 0, done: false, hints: 0, auto: S ? S.auto : false };
+    hist = []; Z = scZones(S.N); build(); render(); save(); timer.start();
+    $('msg').textContent = 'Tap once for ×, twice to place the piece. Drag to mark several ×.';
+  });
+}
+function build() {
+  const N = S.N, g = $('grid');
+  document.documentElement.style.setProperty('--n', N);
+  g.style.gridTemplateColumns = `repeat(${N},1fr)`; g.style.gridTemplateRows = `repeat(${N},1fr)`;
+  // show each region's piece type faintly in its first square
+  const first = {}; S.reg.forEach((k, i) => { if (first[k] === undefined) first[k] = i; });
+  g.innerHTML = S.reg.map((k, i) => {
+    const r = i / N | 0, c = i % N; let cls = 's';
+    if (c === N - 1) cls += ' er'; else if (S.reg[i + 1] !== k) cls += ' br';
+    if (r === N - 1) cls += ' eb'; else if (S.reg[i + N] !== k) cls += ' bb';
+    return `<div class="${cls}" data-i="${i}" style="--rc:${S.colors[k]}" data-f="${first[k] === i ? 1 : 0}"></div>`;
+  }).join('');
+  $('tray').innerHTML = S.types.map((t, k) => `<div data-k="${k}" style="--rc:${S.colors[k]}" title="${NAMES[t]}"><i class="pc w${t}"></i></div>`).join('');
+}
+function analyse() {
+  const ps = []; S.vals.forEach((x, i) => { if (x === 2) ps.push(i); });
+  const bad = new Set(), ruled = new Set();
+  for (const a of ps) for (const b of ps) if (a < b) {
+    const ka = S.reg[a], kb = S.reg[b];
+    if (ka === kb || scClash(Z, a, S.types[ka], b, S.types[kb])) { bad.add(a); bad.add(b); }
+  }
+  for (const a of ps) { const ka = S.reg[a];
+    for (let i = 0; i < S.N * S.N; i++) if (i !== a && (S.reg[i] === ka || scClash(Z, a, S.types[ka], i, S.types[S.reg[i]]))) ruled.add(i); }
+  return { ps, bad, ruled };
+}
+function render(hintCell = -1) {
+  const { ps, bad, ruled } = analyse();
+  document.querySelectorAll('#grid .s').forEach(el => {
+    const i = +el.dataset.i, x = S.vals[i], t = S.types[S.reg[i]];
+    el.classList.toggle('bad', bad.has(i)); el.classList.toggle('hint', i === hintCell);
+    el.innerHTML = x === 2 ? `<span class="pc w${t}"></span>` : (x === 1 ? '<span class="x">×</span>' : S.auto && ruled.has(i) ? '<span class="x auto">×</span>' : '') + (x !== 2 && el.dataset.f === '1' ? `<span class="tag pc w${t}"></span>` : '');
+    el.setAttribute('aria-label', `${NAMES[t]} region${x === 2 ? ', piece placed' : x === 1 ? ', marked' : ''}`);
+  });
+  const placed = new Set(ps.map(i => S.reg[i]));
+  document.querySelectorAll('#tray div').forEach(el => el.classList.toggle('done', placed.has(+el.dataset.k)));
+  $('auto').classList.toggle('on', !!S.auto);
+  $('undo').disabled = !hist.length;
+  if (!S.done && ps.length === S.N && !bad.size && placed.size === S.N) {
+    S.done = true; timer.stop(); save();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function setMany(ch) {
+  const step = ch.filter(([i, v]) => S.vals[i] !== v).map(([i, v]) => { const o = [i, S.vals[i]]; S.vals[i] = v; return o; });
+  if (step.length) { hist.push(step); save(); } render();
+}
+let drag = null;
+const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); const c = el && el.closest('#grid .s'); return c ? +c.dataset.i : -1; };
+$('grid').addEventListener('pointerdown', e => { if (S.done) return; const i = cellAt(e.clientX, e.clientY); if (i < 0) return; drag = { start: i, moved: false, cells: new Set([i]), applied: [] }; e.preventDefault(); });
+addEventListener('pointermove', e => {
+  if (!drag) return; const i = cellAt(e.clientX, e.clientY);
+  if (i >= 0 && !drag.cells.has(i)) { drag.cells.add(i); drag.moved = true;
+    for (const j of drag.cells) if (S.vals[j] === 0) { S.vals[j] = 1; drag.applied.push([j, 0]); }
+    render(); }
+});
+addEventListener('pointerup', () => {
+  if (!drag) return; const d = drag; drag = null;
+  if (d.moved) { if (d.applied.length) { hist.push(d.applied); save(); } render(); return; }
+  setMany([[d.start, (S.vals[d.start] + 1) % 3]]);
+});
+addEventListener('pointercancel', () => { if (drag && drag.applied.length) { hist.push(drag.applied); save(); } drag = null; render(); });
+$('undo').onclick = () => { if (!hist.length || S.done) return; for (const [i, v] of hist.pop().reverse()) S.vals[i] = v; save(); render(); };
+$('clear').onclick = () => { if (!S.done) setMany(S.vals.map((x, i) => [i, 0])); };
+$('auto').onclick = () => { S.auto = !S.auto; save(); render(); };
+$('hint').onclick = () => {
+  if (S.done) return; const sol = new Set(S.sol); S.hints++;
+  const wrong = S.vals.map((x, i) => i).filter(i => (S.vals[i] === 2 && !sol.has(i)) || (S.vals[i] === 1 && sol.has(i)));
+  if (wrong.length) { setMany(wrong.map(i => [i, 0])); $('msg').textContent = 'Removed marks that were wrong.'; return; }
+  const todo = S.sol.filter(i => S.vals[i] !== 2); if (!todo.length) return;
+  const i = todo[rnd(todo.length)]; setMany([[i, 2]]); render(i);
+  $('msg').textContent = `Placed the ${NAMES[S.types[S.reg[i]]]}.`;
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; Z = scZones(S.N); build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>

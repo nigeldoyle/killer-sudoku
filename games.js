@@ -13,6 +13,7 @@ const GAMES = [
   ['dots.html', 'Dots and Boxes'],
   ['chess.html', 'Chess'],
   ['chessdoku.html', 'Chessdoku'],
+  ['simplechessdoku.html', 'Simple Chessdoku'],
   ['numbersums.html', 'Number Sums'],
 ];
 const HERE = location.pathname.split('/').pop() || 'index.html';
