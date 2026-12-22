@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puzzles">
+<meta name="theme-color" content="#f6f4ef">
+<title>Number Sums</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="common.css">
+<script src="games.js"></script>
+<style>
+:root{--sand:#efd3a0;--sand2:#e2c08a;--brown:#4a3b2a}
+@media (prefers-color-scheme: dark){:root{--sand:#3b3224;--sand2:#4b3f2d;--brown:#f1e3c8}}
+.board{height:auto}
+#grid{display:grid;gap:4px;width:100%;background:var(--sand);padding:8px;border-radius:14px}
+.k{background:var(--sand2);border-radius:8px;display:grid;place-items:center;font-size:calc(var(--bw)/var(--n)/3);font-weight:600;color:var(--brown);aspect-ratio:1;transition:background .15s}
+.k.ok{background:var(--okbg);color:var(--ok)}
+.k.over{background:var(--badbg);color:var(--bad)}
+.c{aspect-ratio:1;display:grid;place-items:center;font-size:calc(var(--bw)/var(--n)/2.3);color:var(--brown);cursor:pointer;position:relative;border:1px solid rgb(74 59 42 / .25);border-radius:4px}
+.c.in::after{content:"";position:absolute;inset:9%;border:3px solid var(--brown);border-radius:50%}
+.c.out{color:transparent}
+.c.out::before{content:attr(data-v);position:absolute;inset:0;display:grid;place-items:center;color:var(--brown);opacity:.18}
+.c.hint{box-shadow:inset 0 0 0 3px var(--ok)}
+.c.wrong{color:var(--bad)}
+.c.wrong.in::after{border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 style="margin:0"><select id="game" aria-label="Game"><option>Number Sums</option></select></h1>
+    <div class="meta">
+      <span id="time">0:00</span>
+      <select id="level" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      <button id="new">New</button>
+    </div>
+  </header>
+  <div class="board"><div id="grid"></div></div>
+  <div class="msg" id="msg">Circle the numbers that make every row and column add up.</div>
+  <div class="row"><button id="mCircle">◯ Circle</button><button id="mCross">✕ Rub out</button></div>
+  <div class="row"><button id="undo">Undo</button><button id="check">Check</button><button id="hint">Hint</button><button id="clear">Clear</button></div>
+  <details class="help"><summary>How to play</summary>
+    <p>Circle numbers so that the circled numbers in each row add up to the total on the left, and the circled numbers in each column add up to the total at the top.</p>
+    <p>Rub out numbers you know aren't needed. Tap a marked number again to clear it.</p>
+    <p>A total turns green when its circled numbers add up exactly, and red if they go over. Check shows any marks that are wrong. Every puzzle has exactly one answer.</p>
+    <p>Easy is 5×5, Medium 6×6, Hard 7×7, Expert 8×8.</p>
+  </details>
+</div>
+<script>
+{
+/*GEN*/
+const NS_LEVEL = { easy: 5, medium: 6, hard: 7, expert: 8 };
+// Count answers (up to limit) for digit grid g with row/column targets.
+function nsCount(N, g, rows, cols, limit = 2) {
+  const subs = []; // per row: list of masks whose digits add to the row target
+  for (let r = 0; r < N; r++) { const L = []; for (let m = 1; m < (1 << N); m++) { let s = 0; for (let c = 0; c < N; c++) if (m >> c & 1) s += g[r * N + c]; if (s === rows[r]) L.push(m); } if (!L.length) return { count: 0 }; subs.push(L); }
+  // the most each column can still gain from the rows below
+  const colLeft = cols.slice(); let count = 0, sol = null; const pick = [];
+  const maxBelow = [...Array(N + 1)].map(() => new Array(N).fill(0));
+  for (let r = N - 1; r >= 0; r--) for (let c = 0; c < N; c++) maxBelow[r][c] = maxBelow[r + 1][c] + g[r * N + c];
+  const go = r => {
+    if (r === N) { if (colLeft.every(x => x === 0)) { count++; if (!sol) sol = pick.slice(); } return; }
+    for (const m of subs[r]) {
+      let ok = true;
+      for (let c = 0; c < N; c++) { const v = m >> c & 1 ? g[r * N + c] : 0; const left = colLeft[c] - v; if (left < 0 || left > maxBelow[r + 1][c]) { ok = false; break; } }
+      if (!ok) continue;
+      for (let c = 0; c < N; c++) if (m >> c & 1) colLeft[c] -= g[r * N + c];
+      pick.push(m); go(r + 1); pick.pop();
+      for (let c = 0; c < N; c++) if (m >> c & 1) colLeft[c] += g[r * N + c];
+      if (count >= limit) return;
+    }
+  };
+  go(0); return { count, sol };
+}
+function nsGenerate(level) {
+  const N = NS_LEVEL[level];
+  for (let att = 1; ; att++) {
+    const g = [...Array(N * N)].map(() => 1 + rnd(9));
+    const keep = g.map(() => Math.random() < 0.5 ? 1 : 0);
+    for (let r = 0; r < N; r++) if (!keep.slice(r * N, r * N + N).some(x => x)) keep[r * N + rnd(N)] = 1;
+    for (let c = 0; c < N; c++) if (![...Array(N)].some((_, r) => keep[r * N + c])) keep[rnd(N) * N + c] = 1;
+    // where another answer exists, change a digit it relies on and try again
+    for (let fix = 0; fix < 30; fix++) {
+      const rows = [...Array(N)].map((_, r) => g.slice(r * N, r * N + N).reduce((s, v, c) => s + (keep[r * N + c] ? v : 0), 0));
+      const cols = [...Array(N)].map((_, c) => [...Array(N)].reduce((s, _, r) => s + (keep[r * N + c] ? g[r * N + c] : 0), 0));
+      const res = nsCount(N, g, rows, cols, 2);
+      if (res.count === 1) return { N, g, keep, rows, cols, attempts: att, fixes: fix };
+      // find a cell where the two answers differ and give it a new digit
+      const all = nsAll(N, g, rows, cols, 2);
+      const other = all.find(s => s.some((m, r) => m !== rowMask(keep, N, r)));
+      if (!other) break;
+      const diff = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (((other[r] >> c) & 1) !== keep[r * N + c]) diff.push(r * N + c);
+      const i = diff[rnd(diff.length)]; let v; do { v = 1 + rnd(9); } while (v === g[i]); g[i] = v;
+    }
+  }
+}
+const rowMask = (keep, N, r) => { let m = 0; for (let c = 0; c < N; c++) if (keep[r * N + c]) m |= 1 << c; return m; };
+function nsAll(N, g, rows, cols, limit) {
+  const out = []; const subs = [];
+  for (let r = 0; r < N; r++) { const L = []; for (let m = 1; m < (1 << N); m++) { let s = 0; for (let c = 0; c < N; c++) if (m >> c & 1) s += g[r * N + c]; if (s === rows[r]) L.push(m); } subs.push(L); }
+  const colLeft = cols.slice(), pick = [];
+  const go = r => { if (out.length >= limit) return; if (r === N) { if (colLeft.every(x => x === 0)) out.push(pick.slice()); return; }
+    for (const m of subs[r]) { let ok = true; for (let c = 0; c < N; c++) if (m >> c & 1) { colLeft[c] -= g[r * N + c]; if (colLeft[c] < 0) ok = false; }
+      if (ok) { pick.push(m); go(r + 1); pick.pop(); } for (let c = 0; c < N; c++) if (m >> c & 1) colLeft[c] += g[r * N + c]; if (out.length >= limit) return; } };
+  go(0); return out;
+}
+
+/*END*/
+const $ = id => document.getElementById(id);
+const DB = store('numbersums-v1');
+let S = null, hist = [], mode = 1, showWrong = false;
+const timer = makeTimer($('time'), () => S, () => DB.set({ S, hist }));
+const save = () => DB.set({ S, hist });
+
+function newGame() {
+  later($('msg'), () => {
+    const level = $('level').value, p = nsGenerate(level);
+    S = { level, N: p.N, g: p.g, keep: p.keep, rows: p.rows, cols: p.cols, mark: new Array(p.N * p.N).fill(0), secs: 0, done: false, hints: 0 };
+    hist = []; showWrong = false; build(); render(); save(); timer.start();
+    $('msg').textContent = 'Circle the numbers that make every row and column add up.';
+  });
+}
+function build() {
+  const N = S.N, g = $('grid');
+  document.documentElement.style.setProperty('--n', N + 1);
+  g.style.gridTemplateColumns = `repeat(${N + 1},minmax(0,1fr))`;
+  let h = '<div></div>' + S.cols.map((v, c) => `<div class="k" data-col="${c}">${v}</div>`).join('');
+  for (let r = 0; r < N; r++) {
+    h += `<div class="k" data-row="${r}">${S.rows[r]}</div>`;
+    for (let c = 0; c < N; c++) { const i = r * N + c; h += `<div class="c" data-i="${i}" data-v="${S.g[i]}" role="button">${S.g[i]}</div>`; }
+  }
+  g.innerHTML = h;
+}
+function render(hintCell = -1) {
+  const N = S.N;
+  const rs = [...Array(N)].map((_, r) => S.g.slice(r * N, r * N + N).reduce((s, v, c) => s + (S.mark[r * N + c] === 1 ? v : 0), 0));
+  const cs = [...Array(N)].map((_, c) => [...Array(N)].reduce((s, _, r) => s + (S.mark[r * N + c] === 1 ? S.g[r * N + c] : 0), 0));
+  document.querySelectorAll('#grid .c').forEach(el => {
+    const i = +el.dataset.i, m = S.mark[i];
+    el.classList.toggle('in', m === 1); el.classList.toggle('out', m === 2);
+    el.classList.toggle('hint', i === hintCell);
+    el.classList.toggle('wrong', showWrong && m !== 0 && (m === 1) !== !!S.keep[i]);
+  });
+  let all = true;
+  document.querySelectorAll('#grid .k[data-row]').forEach(el => { const r = +el.dataset.row; el.classList.toggle('ok', rs[r] === S.rows[r]); el.classList.toggle('over', rs[r] > S.rows[r]); if (rs[r] !== S.rows[r]) all = false; });
+  document.querySelectorAll('#grid .k[data-col]').forEach(el => { const c = +el.dataset.col; el.classList.toggle('ok', cs[c] === S.cols[c]); el.classList.toggle('over', cs[c] > S.cols[c]); if (cs[c] !== S.cols[c]) all = false; });
+  $('mCircle').classList.toggle('on', mode === 1); $('mCross').classList.toggle('on', mode === 2);
+  $('undo').disabled = !hist.length;
+  if (!S.done && all) {
+    S.done = true; timer.stop();
+    S.mark = S.mark.map(m => m === 1 ? 1 : 2); save(); render();
+    showWin('Solved', winText(S), newGame);
+  }
+}
+function setMark(i, m) { if (S.mark[i] === m) return; hist.push([i, S.mark[i]]); S.mark[i] = m; showWrong = false; $('msg').textContent = ''; save(); render(); }
+$('grid').addEventListener('click', e => { const el = e.target.closest('.c'); if (!el || S.done) return; const i = +el.dataset.i; setMark(i, S.mark[i] === mode ? 0 : mode); });
+$('mCircle').onclick = () => { mode = 1; render(); };
+$('mCross').onclick = () => { mode = 2; render(); };
+$('undo').onclick = () => { if (!hist.length || S.done) return; const [i, m] = hist.pop(); S.mark[i] = m; save(); render(); };
+$('clear').onclick = () => { if (S.done) return; S.mark.forEach((m, i) => { if (m) { hist.push([i, m]); S.mark[i] = 0; } }); save(); render(); };
+$('check').onclick = () => {
+  if (S.done) return;
+  const n = S.mark.filter((m, i) => m && (m === 1) !== !!S.keep[i]).length;
+  showWrong = n > 0; render();
+  $('msg').textContent = n ? `${n} mark${n > 1 ? 's are' : ' is'} wrong, shown in red.` : 'No mistakes so far.';
+};
+$('hint').onclick = () => {
+  if (S.done) return;
+  const ids = S.mark.map((m, i) => i), wrong = ids.filter(i => S.mark[i] && (S.mark[i] === 1) !== !!S.keep[i]);
+  S.hints++;
+  if (wrong.length) { for (const i of wrong) { hist.push([i, S.mark[i]]); S.mark[i] = 0; } save(); render(); $('msg').textContent = `Cleared ${wrong.length} wrong mark${wrong.length > 1 ? 's' : ''}.`; return; }
+  const todo = ids.filter(i => !S.mark[i]); if (!todo.length) return;
+  const i = todo[rnd(todo.length)]; hist.push([i, 0]); S.mark[i] = S.keep[i] ? 1 : 2; save(); render(i);
+  $('msg').textContent = S.keep[i] ? 'Circled a number.' : 'Rubbed out a number that isn\'t needed.';
+};
+$('new').onclick = newGame;
+$('level').onchange = newGame;
+
+const d = DB.get();
+if (d && d.S && !d.S.done) { S = d.S; hist = d.hist || []; $('level').value = S.level; build(); render(); timer.start(); }
+else newGame();
+}
+</script>
+</body>
+</html>
