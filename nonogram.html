@@ -24,7 +24,8 @@
 .n.l5{border-left:2px solid var(--thick)}.n.t5{border-top:2px solid var(--thick)}
 .n.r0{border-right:2px solid var(--thick)}.n.b0{border-bottom:2px solid var(--thick)}
 .n.f{background:var(--ink)}
-.n.x::after{content:"×";color:var(--muted);font-size:var(--fs);line-height:1;font-family:system-ui,sans-serif}
+.n.x::after{content:"×";color:var(--ink);font-weight:800;font-size:calc(var(--fs) * 1.45);line-height:1;font-family:system-ui,sans-serif}
+.n.ax::after{content:"×";color:var(--line);font-size:var(--fs);line-height:1;font-family:system-ui,sans-serif}
 .n.hl{box-shadow:inset 0 0 0 2px var(--acc)}
 </style>
 </head>
@@ -46,7 +47,7 @@
   <details class="help"><summary>How to play</summary>
     <p>The numbers beside each row and above each column give the lengths of the runs of filled cells in that line, in order. There's at least one empty cell between runs.</p>
     <p>For example, 3 1 means a run of three filled cells, then a gap, then one filled cell.</p>
-    <p>Every puzzle can be solved one line at a time without guessing. Clues fade once their line is right. Hint fills in a whole line.</p>
+    <p>Every puzzle can be solved one line at a time without guessing. Once a line's clues are met, they fade and its empty cells get a light grey ×. Your own × marks are bold. Hint fills in a whole line.</p>
     <p>Easy is 8×8, Medium 10×10, Hard 12×12, Expert 15×15.</p>
   </details>
 </div>
@@ -155,10 +156,13 @@ const runs = a => { const o = []; let n = 0; for (const x of a) { if (x === 1) n
 const rowOf = r => S.vals.slice(r * S.N, r * S.N + S.N), colOf = c => [...Array(S.N)].map((_, r) => S.vals[r * S.N + c]);
 function render() {
   const N = S.N;
-  document.querySelectorAll('#grid .n').forEach(el => { const x = S.vals[+el.dataset.i]; el.classList.toggle('f', x === 1); el.classList.toggle('x', x === 2); });
-  let all = true;
-  for (let r = 0; r < N; r++) { const ok = runs(rowOf(r)).join() === S.rows[r].join(); if (!ok) all = false; document.querySelector(`.k[data-r="${r}"]`).classList.toggle('done', ok); }
-  for (let c = 0; c < N; c++) { const ok = runs(colOf(c)).join() === S.cols[c].join(); if (!ok) all = false; document.querySelector(`.k[data-c="${c}"]`).classList.toggle('done', ok); }
+  let all = true; const rowOk = [], colOk = [];
+  for (let r = 0; r < N; r++) { const ok = rowOk[r] = runs(rowOf(r)).join() === S.rows[r].join(); if (!ok) all = false; document.querySelector(`.k[data-r="${r}"]`).classList.toggle('done', ok); }
+  for (let c = 0; c < N; c++) { const ok = colOk[c] = runs(colOf(c)).join() === S.cols[c].join(); if (!ok) all = false; document.querySelector(`.k[data-c="${c}"]`).classList.toggle('done', ok); }
+  // your own × marks are bold; empty cells in a line whose clues are met get a light grey ×
+  document.querySelectorAll('#grid .n').forEach(el => { const i = +el.dataset.i, x = S.vals[i];
+    el.classList.toggle('f', x === 1); el.classList.toggle('x', x === 2);
+    el.classList.toggle('ax', x === 0 && (rowOk[(i / N) | 0] || colOk[i % N])); });
   $('mode').classList.toggle('on', xMode); $('mode').textContent = xMode ? '× Mark' : '■ Fill';
   $('undo').disabled = !hist.length;
   if (!S.done && all) {
