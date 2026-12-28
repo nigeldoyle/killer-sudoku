@@ -23,8 +23,10 @@
 .k.over{background:var(--badbg);color:var(--bad)}
 .c{aspect-ratio:1;display:grid;place-items:center;font-size:calc(var(--bw)/var(--n)/2.3);color:var(--brown);cursor:pointer;position:relative;border:1px solid rgb(74 59 42 / .25);border-radius:4px}
 .c.in::after{content:"";position:absolute;inset:9%;border:3px solid var(--brown);border-radius:50%}
-.c.out{color:transparent}
-.c.out::before{content:attr(data-v);position:absolute;inset:0;display:grid;place-items:center;color:var(--brown);opacity:.18}
+.c.fade{color:color-mix(in srgb,var(--brown) 22%,transparent)}
+.c.out::before{content:"";position:absolute;inset:14%;background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--brown) calc(50% - 1.5px),var(--brown) calc(50% + 1.5px),transparent calc(50% + 1.5px));pointer-events:none}
+.c.out.fade::before{opacity:.35}
+.c.wrong.out::before{background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--bad) calc(50% - 1.5px),var(--bad) calc(50% + 1.5px),transparent calc(50% + 1.5px));opacity:1}
 .c.hint{box-shadow:inset 0 0 0 3px var(--ok)}
 .c.wrong{color:var(--bad)}
 .c.wrong.in::after{border-color:var(--bad)}
@@ -42,11 +44,11 @@
   </header>
   <div class="board"><div id="grid"></div></div>
   <div class="msg" id="msg">Circle the numbers that make every row and column add up.</div>
-  <div class="row"><button id="mCircle">◯ Circle</button><button id="mCross">✕ Rub out</button></div>
+  <div class="row"><button id="mCircle">◯ Circle</button><button id="mCross">╱ Strike out</button></div>
   <div class="row"><button id="undo">Undo</button><button id="check">Check</button><button id="hint">Hint</button><button id="clear">Clear</button></div>
   <details class="help"><summary>How to play</summary>
     <p>Circle numbers so that the circled numbers in each row add up to the total on the left, and the circled numbers in each column add up to the total at the top.</p>
-    <p>Rub out numbers you know aren't needed. Tap a marked number again to clear it.</p>
+    <p>Strike out numbers you know aren't needed: they get a line through them. Tap a marked number again to clear it. Once a row or column adds up, its other numbers fade.</p>
     <p>A total turns green when its circled numbers add up exactly, and red if they go over. Check shows any marks that are wrong. Every puzzle has exactly one answer.</p>
     <p>Easy is 5×5, Medium 6×6, Hard 7×7, Expert 8×8.</p>
   </details>
@@ -142,7 +144,10 @@ function render(hintCell = -1) {
   const cs = [...Array(N)].map((_, c) => [...Array(N)].reduce((s, _, r) => s + (S.mark[r * N + c] === 1 ? S.g[r * N + c] : 0), 0));
   document.querySelectorAll('#grid .c').forEach(el => {
     const i = +el.dataset.i, m = S.mark[i];
+    const r = i / N | 0, c = i % N;
     el.classList.toggle('in', m === 1); el.classList.toggle('out', m === 2);
+    // numbers left over in a row or column whose total is already made fade back
+    el.classList.toggle('fade', m !== 1 && (rs[r] === S.rows[r] || cs[c] === S.cols[c]));
     el.classList.toggle('hint', i === hintCell);
     el.classList.toggle('wrong', showWrong && m !== 0 && (m === 1) !== !!S.keep[i]);
   });
@@ -176,7 +181,7 @@ $('hint').onclick = () => {
   if (wrong.length) { for (const i of wrong) { hist.push([i, S.mark[i]]); S.mark[i] = 0; } save(); render(); $('msg').textContent = `Cleared ${wrong.length} wrong mark${wrong.length > 1 ? 's' : ''}.`; return; }
   const todo = ids.filter(i => !S.mark[i]); if (!todo.length) return;
   const i = todo[rnd(todo.length)]; hist.push([i, 0]); S.mark[i] = S.keep[i] ? 1 : 2; save(); render(i);
-  $('msg').textContent = S.keep[i] ? 'Circled a number.' : 'Rubbed out a number that isn\'t needed.';
+  $('msg').textContent = S.keep[i] ? 'Circled a number.' : 'Struck out a number that isn\'t needed.';
 };
 $('new').onclick = newGame;
 $('level').onchange = newGame;
