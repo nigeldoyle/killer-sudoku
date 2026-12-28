@@ -19,6 +19,7 @@
 .k{display:flex;justify-content:flex-end;align-items:center;gap:.35em;padding-right:.35em;font-size:var(--fs);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
 .k.col{flex-direction:column;justify-content:flex-end;align-items:center;padding:0 0 .3em;gap:.15em}
 .k.done{color:var(--muted);opacity:.45}
+.k span.got{color:var(--muted);opacity:.4}
 .k.cur{background:var(--accbg);border-radius:4px}
 .n{background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
 .n.l5{border-left:2px solid var(--thick)}.n.t5{border-top:2px solid var(--thick)}
@@ -47,7 +48,7 @@
   <details class="help"><summary>How to play</summary>
     <p>The numbers beside each row and above each column give the lengths of the runs of filled cells in that line, in order. There's at least one empty cell between runs.</p>
     <p>For example, 3 1 means a run of three filled cells, then a gap, then one filled cell.</p>
-    <p>Every puzzle can be solved one line at a time without guessing. Once a line's clues are met, they fade and its empty cells get a light grey ×. Your own × marks are bold. Hint fills in a whole line.</p>
+    <p>Every puzzle can be solved one line at a time without guessing. Clue numbers grey out as their blocks are confirmed from either end of the line. Once a line's clues are all met, its empty cells get a light grey ×. Your own × marks are bold. Hint fills in a whole line.</p>
     <p>Easy is 8×8, Medium 10×10, Hard 12×12, Expert 15×15.</p>
   </details>
 </div>
@@ -154,6 +155,30 @@ function build() {
 }
 const runs = a => { const o = []; let n = 0; for (const x of a) { if (x === 1) n++; else if (n) { o.push(n); n = 0; } } if (n) o.push(n); return o; };
 const rowOf = r => S.vals.slice(r * S.N, r * S.N + S.N), colOf = c => [...Array(S.N)].map((_, r) => S.vals[r * S.N + c]);
+// Which clue numbers are confirmed: blocks of the right length reached from an end of the line
+// with only × marks (or the edge) before them.
+function cluesGot(clue, line) {
+  const got = new Set(), L = line.length;
+  let i = 0, k = 0;
+  while (i < L && k < clue.length) {
+    if (line[i] === 2) { i++; continue; }
+    if (line[i] !== 1) break;
+    const st = i; while (i < L && line[i] === 1) i++;
+    if (i - st === clue[k]) got.add(k++); else break;
+  }
+  const lo = k; i = L - 1; k = clue.length - 1;
+  while (i >= 0 && k >= lo) {
+    if (line[i] === 2) { i--; continue; }
+    if (line[i] !== 1) break;
+    const st = i; while (i >= 0 && line[i] === 1) i--;
+    if (st - i === clue[k]) got.add(k--); else break;
+  }
+  return got;
+}
+function markGot(el, clue, line) {
+  const got = clue.length ? cluesGot(clue, line) : new Set();
+  el.querySelectorAll('span').forEach((sp, k) => sp.classList.toggle('got', got.has(k)));
+}
 function render() {
   const N = S.N;
   let all = true; const rowOk = [], colOk = [];
@@ -163,6 +188,9 @@ function render() {
   document.querySelectorAll('#grid .n').forEach(el => { const i = +el.dataset.i, x = S.vals[i];
     el.classList.toggle('f', x === 1); el.classList.toggle('x', x === 2);
     el.classList.toggle('ax', x === 0 && (rowOk[(i / N) | 0] || colOk[i % N])); });
+  // grey out clue numbers already matched from either end of their line
+  for (let r = 0; r < N; r++) markGot(document.querySelector(`.k[data-r="${r}"]`), S.rows[r], rowOf(r));
+  for (let c = 0; c < N; c++) markGot(document.querySelector(`.k[data-c="${c}"]`), S.cols[c], colOf(c));
   $('mode').classList.toggle('on', xMode); $('mode').textContent = xMode ? '× Mark' : '■ Fill';
   $('undo').disabled = !hist.length;
   if (!S.done && all) {
